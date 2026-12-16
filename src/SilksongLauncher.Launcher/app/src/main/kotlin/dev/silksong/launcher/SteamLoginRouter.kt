@@ -21,6 +21,9 @@ import java.util.EnumSet
  */
 object SteamLoginRouter {
 
+    /** Keep rotating routes silently for this long before surfacing an error. */
+    const val RETRY_WINDOW_MS: Long = 3 * 60 * 1000L
+
     data class Route(
         val label: String,
         val cellId: Int,

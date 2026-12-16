@@ -121,10 +121,16 @@ class LoginActivity : Activity() {
         LoginKeepAliveService.start(this)
 
         authJob = scope.launch {
+            val retryDeadline = System.nanoTime() +
+                SteamLoginRouter.RETRY_WINDOW_MS * 1_000_000L
+            var attempt = 0
             var finalError: Throwable? = null
 
-            for ((index, route) in SteamLoginRouter.routes.withIndex()) {
+            while (true) {
                 if (!isActive) return@launch
+                if (attempt > 0 && System.nanoTime() >= retryDeadline) break
+                val route = SteamLoginRouter.routes[attempt % SteamLoginRouter.routes.size]
+                attempt++
 
                 imgQr.setImageBitmap(null)
                 btnQrRetry.visibility = View.GONE
@@ -160,12 +166,11 @@ class LoginActivity : Activity() {
                 finalError = failure
 
                 if (!SteamLoginRouter.isRetryable(failure)) break
-                if (index < SteamLoginRouter.routes.lastIndex) {
-                    LauncherLog.log(
-                        "QR login route ${route.label} failed (${failure.message}); trying next route"
-                    )
-                    delay(600)
-                }
+                if (System.nanoTime() >= retryDeadline) break
+                LauncherLog.log(
+                    "QR login route ${route.label} failed (${failure.message}); trying next route"
+                )
+                delay(600)
             }
 
             finalError?.let { showQrError(it) }
@@ -209,10 +214,16 @@ class LoginActivity : Activity() {
         val preferGuardCode = chkGuardCode.isChecked
 
         authJob = scope.launch {
+            val retryDeadline = System.nanoTime() +
+                SteamLoginRouter.RETRY_WINDOW_MS * 1_000_000L
+            var attempt = 0
             var finalError: Throwable? = null
 
-            for ((index, route) in SteamLoginRouter.routes.withIndex()) {
+            while (true) {
                 if (!isActive) return@launch
+                if (attempt > 0 && System.nanoTime() >= retryDeadline) break
+                val route = SteamLoginRouter.routes[attempt % SteamLoginRouter.routes.size]
+                attempt++
 
                 submitCode = null
                 imgQr.setImageBitmap(null)
@@ -252,12 +263,11 @@ class LoginActivity : Activity() {
                 finalError = failure
 
                 if (!SteamLoginRouter.isRetryable(failure)) break
-                if (index < SteamLoginRouter.routes.lastIndex) {
-                    LauncherLog.log(
-                        "Login route ${route.label} failed (${failure.message}); trying next route"
-                    )
-                    delay(600)
-                }
+                if (System.nanoTime() >= retryDeadline) break
+                LauncherLog.log(
+                    "Login route ${route.label} failed (${failure.message}); trying next route"
+                )
+                delay(600)
             }
 
             finalError?.let { showError(it) }
