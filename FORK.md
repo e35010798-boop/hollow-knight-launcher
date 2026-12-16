@@ -5,7 +5,7 @@
 
 - 应用名：**丝之歌启动器**
 - Application ID：`dev.silksong.launcher`
-- 版本：`1.2.0`
+- 版本：`1.2.2`
 
 ## GitHub 仓库简介（About）
 

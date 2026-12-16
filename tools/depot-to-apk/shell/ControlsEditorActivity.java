@@ -32,6 +32,21 @@ public class ControlsEditorActivity extends Activity
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
             | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF15121A);
+
+        view = new TouchControlsView(this);
+        view.setEditing(true);
+        root.addView(view, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        root.addView(buildBar(), toolbarParams());
+        setContentView(root);
+
+        // The decor view does not exist until setContentView has installed it.
+        // Asking the window for its insets controller before that is a null
+        // dereference on current Android (and used to close this screen the
+        // instant it opened). Hide the bars from here on.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         {
             WindowInsetsController controller = getWindow().getInsetsController();
@@ -49,17 +64,6 @@ public class ControlsEditorActivity extends Activity
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         }
-
-        root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF15121A);
-
-        view = new TouchControlsView(this);
-        view.setEditing(true);
-        root.addView(view, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-        root.addView(buildBar(), toolbarParams());
-        setContentView(root);
 
         view.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             if (loaded || right - left <= 0 || bottom - top <= 0) return;
@@ -143,13 +147,16 @@ public class ControlsEditorActivity extends Activity
         Button larger = makeButton("＋", 0xFF3A3340);
         larger.setOnClickListener(v -> resizeSelected(1.1f));
         larger.setContentDescription("放大选中按键");
-        LinearLayout.LayoutParams sizeLp = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams smallerLp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        sizeLp.leftMargin = dp(4);
+        smallerLp.leftMargin = dp(4);
+        LinearLayout.LayoutParams largerLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        largerLp.leftMargin = dp(4);
 
         row2.addView(hint, hintLp);
-        row2.addView(smaller, sizeLp);
-        row2.addView(larger, sizeLp);
+        row2.addView(smaller, smallerLp);
+        row2.addView(larger, largerLp);
 
         bar.addView(row1);
         bar.addView(row2);
