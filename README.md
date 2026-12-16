@@ -2,75 +2,63 @@
 
 在 Android 上原生运行你自己拥有的《Hollow Knight: Silksong》，不需要模拟器。
 
+<p align="center">
+  <img src="docs/icon.png" alt="丝之歌启动器图标" width="160" />
+  <br />
+  <em>图标与原始设计素材来自上游项目；感谢 Kaz Kirigiri。</em>
+</p>
+
+- 原生 ARM64，不是模拟器：游戏用 IL2CPP 编译到 arm64，并使用 Vulkan 着色器
 - 登录 Steam / GOG 下载游戏文件，或导入自己电脑上的 Linux 版游戏文件
-- 首次在手机上构建 ARM64 原生版本（约 20–30 分钟），之后直接启动
-- 中文界面；Steam Cloud / GOG 云存档自动同步；存档 zip 导入导出
+- 首次在手机上构建原生版本（约 20–30 分钟，以骁龙 8 Gen 2 为参考），之后直接启动
+- 中文界面与暗色卡片式首页；Steam / GOG 云存档；存档 zip 导入导出
 - 支持 BepInEx 5 模组（Beta）
 - 需要 Android 8+ / arm64，并自备正版游戏；APK 不含游戏本体、Unity 引擎或任何游戏资源
-- 当前 APK 下载：[GitHub Releases](https://github.com/e35010798-boop/silksong-launcher/releases/tag/v1.0.0)
 
-本项目是基于 SilksongAndroid（MIT）的中文增强 Fork，界面风格参考 Slay the Amethyst。详细改动、使用与构建说明见 [FORK.md](FORK.md)。
+**当前版本下载：** [GitHub Releases v1.0.5](https://github.com/e35010798-boop/silksong-launcher/releases/tag/v1.0.5)
 
----
+**详细改动与构建说明：** [FORK.md](FORK.md)  
+**本项目基于：** [jakobkhansen/SilksongAndroid](https://github.com/jakobkhansen/SilksongAndroid)（MIT）的中文增强 Fork，界面风格参考 [Slay the Amethyst](https://github.com/ModinMobileSTS/SlayTheAmethystModded)。
 
-# Silksong Android
+> 本项目不是 Team Cherry、Valve、GOG、Unity 或 Mega Crit 的官方项目。
+> 《Hollow Knight: Silksong》的代码、美术与音频归 Team Cherry 所有；本仓库不包含这些内容。
 
-**Hollow Knight: Silksong** Android port with dual-screen capabilites, optional
-Steam integration for game files and cloud saves, and the same for the GOG version.
+## 功能
 
-<p align="center">
-  <img src="docs/icon.png" alt="Silksong Android app icon" width="180" />
-  <br />
-  <em>Thanks to Kaz Kirigiri for artwork and design sketches!</em>
-</p>
+- **双屏支持**：实现了游戏内菜单的完整双屏界面，可看地图、使用道具、更换纹章等
+- **Steam / GOG 集成（可选）**：登录后由应用下载游戏文件并同步云存档
+- **高性能**：IL2CPP 编译为原生 arm64，并使用 Vulkan
+- **开源合规**：可手动提供自己的游戏文件，也可登录 Steam / GOG 让应用下载
+- **设备上编译**：下载 APK 并放入游戏文件，移植过程在手机上进行（骁龙 8 Gen 2 约 20–30 分钟）
+- **模组支持（Beta）**：支持 BepInEx 5 插件和配置菜单
+- **便捷设置**：跳过开场、调整分辨率、自动上传/下载云存档等
+- **单屏也玩**：单屏 Android 设备同样可用
 
-<p align="center">
-  <img width="676" height="751" alt="IMG_1698 (3)" src="https://github.com/user-attachments/assets/54d383c5-69fd-48d2-b201-54bbd94a2e43" />
-</p>
+## 下载与安装
 
+1. 从 [Releases](https://github.com/e35010798-boop/silksong-launcher/releases/tag/v1.0.5) 下载最新 APK 并安装。
+2. 准备你的正版游戏文件：
+   - 登录 Steam 或 GOG，让应用下载；
+   - 或把自己 PC 上的 Linux 版游戏文件复制到手机；
+   - 也可提供 GOG 的 Linux 安装程序 `.sh`，应用会自行解开。
+3. 按应用内提示开始移植，等待完成。
+4. 进入游戏。
 
-## Features
+上游在 AYN Thor 和 Retroid Pocket Flip 2 上测试过；其他 Android 设备通常也可用。若你的设备无法运行，欢迎反馈。
 
-- **Dual screen**: Full implementation of the in-game menu for dual screen devices. Show map, use items, change your crest and more
-- **Steam and GOG integration (optional)**: Sign in to Steam or GOG and the app downloads the game files and syncs your cloud saves for you
-- **High performance**: Compiles to native arm64 via IL2CPP and uses Vulkan shaders
-- **Fully open source and legal**: Supply your own game files manually, or sign in to Steam or GOG and the app downloads them for you
-- **Compilation on device**: Download the APK and supply the game files, porting happens on device (20–30 min on Snapdragon 8 Gen 2)
-- **Mod support (beta)**: BepInEx 5 plugin support (see [Mod support](#mod-support-beta))
-- **QoL settings**: Skip intro, set resolution, auto upload/download cloud saves etc.
-- **Any device**: Any Android device works, single screen as well.
+### 手动提供 Steam 的 Linux 文件
 
-## Setup
-
-1. Download the latest APK from
-   [Releases](https://github.com/e35010798-boop/silksong-launcher/releases/tag/v1.0.0)
-   and install it.
-2. Supply your own game files. Either copy them across from your PC yourself,
-   or let the app fetch them for you by signing in to Steam or GOG.
-3. Press the button. The app fetches everything it needs and builds the game.
-   The build takes 20–30 minutes on a Snapdragon 8 Gen 2.
-4. Play!
-
-Any device should do (tested on the AYN Thor and the Retroid Pocket Flip 2). Open an issue
-if your device doesn't work.
-
-### Supplying the game files yourself
-
-If you'd rather not sign in, download the game's **Linux** depot on a PC with
-[DepotDownloader](https://github.com/SteamRE/DepotDownloader). The Linux files are the
-ones the port is built from; the Windows (1030301) and macOS (1030302) depots will not do,
-and the app rejects them:
+如果不想在手机上登录 Steam，可以在电脑上用
+[DepotDownloader](https://github.com/SteamRE/DepotDownloader) 下载游戏的 **Linux** depot：
 
 ```sh
-DepotDownloader -app 1030300 -depot 1030303 -username <your account> -password <your password> -dir silksong
+DepotDownloader -app 1030300 -depot 1030303 -username <你的账号> -password <你的密码> -dir silksong
 ```
 
-Copy the whole `silksong` folder onto the device, as long as it is on
-the device's own storage. Then press **Supply manually** in the app, choose the folder option and
-pick it.
+注意：Windows（1030301）和 macOS（1030302）的 depot 不适用，应用会拒绝。把整个 `silksong` 文件夹复制到手机存储中，然后在应用里选择“手动提供”，选中这个文件夹：
 
-```
-silksong/                          <-- pick THIS one
+```text
+silksong/                          ← 选择这一层
 ├── Hollow Knight Silksong.x86_64
 ├── UnityPlayer.so
 └── Hollow Knight Silksong_Data/
@@ -84,126 +72,130 @@ silksong/                          <-- pick THIS one
     └── ...
 ```
 
-**The app copies the game files into its own storage** when you start porting, so you need
-about 8 GB of free space for that. Once porting is done the app no longer needs it, so you
-can delete it to get the space back.
+开始移植时，应用会把游戏文件复制到自己的存储目录，因此需要约 **8 GB** 的可用空间。移植完成后就不再需要这份原始文件，可以删除以释放空间。
 
-If you set the game up with an earlier version of the app that didn't copy (2.2.0 or
-earlier), it will copy the files on the next rebuild. After that you can delete that
-folder too.
+如果使用 GOG 的 Linux 安装程序（`hollow_knight_silksong_<版本>.sh`），把它复制到手机，在应用里选择“手动提供 → GOG 的 Linux 安装程序”，选中 `.sh` 文件即可。不要自己运行或解包安装程序，应用会处理。
 
-If you have GOG's Linux installer (`hollow_knight_silksong_<version>.sh`), you can supply that
-instead: put it on the device, press **Supply manually**, choose **The Linux installer from GOG**
-and pick the `.sh` file. Don't run or unpack the installer yourself; the app does that.
+### 在手机上登录 Steam 下载
 
-## Updating the game
+应用支持两种 Steam 登录方式：
 
-When Silksong gets an update, port the new version:
+- **二维码**：用 Steam 手机 App 扫描登录二维码
+- **账号密码**：输入账号名和密码，按 Steam 要求完成确认
 
-1. Open **Settings → Reset and re-port** and tick **Also delete the game files**.
-2. Download the game from Steam or GOG again, or choose a folder or GOG installer with the new
-   Linux files (see above), and press **Start porting**.
+如果账号启用了 Steam 手机令牌，但你想手动输入 5 位验证码，可勾选 **「手动输入 Steam 令牌验证码」**，再输入账号密码并点击登录。
 
-Your saves and your Steam and GOG sign-ins are kept. The app's settings and the game's own settings
-are reset.
+登录过程中切到 Steam App 拿验证码或确认时，启动器会显示一条低优先级通知并保持登录进程存活；返回应用后会话继续。登录异常时会自动在后台切换不同的 Steam CM 线路重试，最多持续 3 分钟；界面不显示具体线路，也不需要你反复点登录。**只有所有线路都失败后**才会显示网络错误。
 
-## Freeing space
+使用 VPN 或加速器时，请确保它确实代理了本应用；部分网络需要全局模式才能连接 Steam CM。登录成功后，Steam / GOG 的 refresh token 只保存在本机，用于后续云存档等功能。
 
-Once the game is ported, **Settings → Clear build cache** deletes the porting tools (Unity, the
-C++ compiler and the Android sysroot, about 1.4 GB to download) and the compiled C++ cache. The game
-stays playable. The next port or rebuild downloads the tools again and compiles everything from
-scratch, so it takes longer.
+## 更新游戏
 
-## Mod support (beta)
+当《丝之歌》发布更新时：
 
-BepInEx 5 plugins work, with one catch: since the games compiles to C++ code to get
-maximum performance, mods need to be compiled too, so installing or removing a mod means
-rebuilding. You can still enable/disable mods without rebuilding. 
+1. 打开 **设置 → 重置并重新移植**，勾选 **同时删除游戏文件**。
+2. 重新从 Steam / GOG 下载游戏，或选择带新 Linux 文件的文件夹 / GOG 安装程序。
+3. 点击 **开始移植**。
 
-1. Open **Mods** from the launcher and press **Install a mod from a folder**.
-   Pick the folder the mod came in — the whole folder is copied in, so a mod
-   that is a plugin plus its own libraries and config needs no sorting out.
-2. Say yes when it offers to rebuild, or carry on and rebuild later.
-3. Config files appear in `mods/config` after the first launch.
+存档和 Steam / GOG 登录信息会保留；应用设置和游戏内设置会重置。
 
-The Mods screen lists everything it found, marks each one **built** or **not built**, and
-says how many patches it applied and every one it could not. The rebuild is incremental,
-so installing a new mod should not take long.
+## 释放空间
 
-**What does not work**: transpilers, patch targets computed at runtime,
-`Reflection.Emit`, and loading a DLL discovered at runtime. There is no IL left
-by the time the game runs, so nothing can be patched then. The mods screen
-names every patch a plugin could not apply, before the build starts.
-Plugins with definite missing APIs or required dependencies are marked failed
-and left out, rather than breaking compilation for the other mods.
+游戏移植完成后，可在 **设置 → 清除构建缓存** 中删除移植工具（Unity、C++ 编译器和 Android sysroot，下载体积约 1.4 GB）及 C++ 编译缓存。游戏仍可正常运行；下次重新移植或重建时会重新下载工具并编译，所需时间会更长。
 
-### The configuration menu
+## 存档与云存档
 
-Mods that expose settings expect [BepInEx's Configuration
-Manager](https://github.com/BepInEx/BepInEx.ConfigurationManager/releases) to be there to
-draw them. Install it the same way as any other mod.
+### Steam Cloud / GOG 云存档
 
-Open it with L3+R3. That binding lives in `mods/config/BepInEx.cfg` and because it is a
-BepInEx setting like any other, the menu lists it, under Advanced settings.
+登录 Steam 或 GOG 后，可使用对应账号的云存档。游戏前拉取、游戏后上传，或者让启动器自动完成（本 Fork 默认开启自动下载和自动上传，可在设置中关闭）。
 
-### Tested mods
+同一时间只能使用一个账号的云存档：登录 Steam 会自动退出 GOG，反之亦然，包括为了下载游戏而登录时。要切换账号，请先退出当前账号再登录另一个。
 
-Built and played on device. Links go to the page each was downloaded from.
+### 本地存档导入导出
 
-- [BepInEx 5 + Configuration Manager](https://www.nexusmods.com/hollowknightsilksong/mods/26) (only needed for configuration menu)
+首页的 **「存档传输」** 提供：
+
+- **导出存档**：把本机存档打包为 zip，用系统文件选择器保存到任意位置
+- **导入存档**：选择 zip 后确认恢复；导入前会把当前存档自动备份到应用内部的 `save-backups/`，导入失败时会尝试还原
+
+## 模组支持（Beta）
+
+支持 BepInEx 5 插件，但由于游戏最终会编译为 C++ 代码，安装或移除模组后需要重新构建；启用和停用模组不需要重新构建。
+
+1. 在启动器中打开 **模组**，点击 **从文件夹安装模组**，选择模组下载时的文件夹。
+2. 应用会询问是否立即重新构建；也可以稍后在模组页触发。
+3. 首次启动后，配置文件会出现在 `mods/config`。
+
+模组页会列出找到的模组，标记为“已构建”或“未构建”，并说明成功应用的补丁以及无法应用的补丁。重新构建是增量式的，安装新模组通常不会太久。
+
+**不支持的情况**：transpiler、运行时计算的补丁目标、`Reflection.Emit`，以及运行时才发现的 DLL。游戏运行时已经没有 IL，不能在这些阶段打补丁。应用会在构建开始前列出无法应用的补丁；缺少必要 API 或依赖的插件会被标记失败，而不会拖垮其他模组。
+
+### 配置菜单
+
+需要设置项的模组通常要求安装 [BepInEx 的 Configuration Manager](https://github.com/BepInEx/BepInEx.ConfigurationManager/releases)。按安装普通模组的方式安装它即可。
+
+在游戏内按 **L3 + R3** 打开配置菜单；这个快捷键位于 `mods/config/BepInEx.cfg`，也可以在高级设置中找到。
+
+### 上游测试过的模组
+
+以下模组在上游项目的设备上构建并游玩过；链接指向下载页面，供参考：
+
+- [BepInEx 5 + Configuration Manager](https://www.nexusmods.com/hollowknightsilksong/mods/26)（只有配置菜单需要）
 - [AutoMap](https://www.nexusmods.com/hollowknightsilksong/mods/31)
-- [SaveScopedConfig](https://www.nexusmods.com/hollowknightsilksong/mods/1123) (required by AutoMap)
-- [Bonfire Teleport](https://www.nexusmods.com/hollowknightsilksong/mods/156) (use the normal in-game map to teleport)
-- [Stakes of Marika – Rebirth Anywhere](https://www.nexusmods.com/hollowknightsilksong/mods/46) (partial, no custom spawnpoint)
+- [SaveScopedConfig](https://www.nexusmods.com/hollowknightsilksong/mods/1123)（AutoMap 需要）
+- [Bonfire Teleport](https://www.nexusmods.com/hollowknightsilksong/mods/156)
+- [Stakes of Marika – Rebirth Anywhere](https://www.nexusmods.com/hollowknightsilksong/mods/46)（部分支持，没有自定义保存点）
 - [Healthbar & Damage Show](https://www.nexusmods.com/hollowknightsilksong/mods/28)
 - [Completionist Map](https://www.nexusmods.com/hollowknightsilksong/mods/675)
 
-If a mod is not working for you, feel free to open an issue, but I cannot guarantee that
-all mods will be supported.
+如果某个模组无法使用，欢迎反馈，但无法保证所有模组都能支持。
 
-## Cloud Saves
+## 本 Fork 的中文界面与登录改进
 
-Sign in to Steam or GOG on the launcher's **Sign in** button and you get that account's cloud
-saves: Steam Cloud, or GOG's cloud saves (the ones GOG Galaxy syncs on Windows and macOS).
-Pull before you play, push when you're done, or let the launcher do both automatically (see
-settings). Save conflicts are handled, but back your saves up if you want to be certain nothing
-is lost.
+本 Fork 在上游基础上增加了：
 
-One account at a time: cloud saves sync with one place, so signing in to Steam signs you out of
-GOG and the other way round, including when you sign in to download the game. To switch, sign
-out and sign in to the other.
+- 简体中文界面和暗色 Amethyst 风格卡片式布局
+- 首页「存档传输」：本地存档 zip 导入导出
+- 自动云同步默认开启
+- Steam 二维码在后台线程生成；网络失败时提供中文提示和重试按钮
+- 账号名 / 密码错误、尝试次数过多的中文提示
+- 可选的 Steam 令牌验证码手动输入
+- 登录期间的前台保活服务，以及后台自动切换 Steam CM 线路
+- 独立的包名 `dev.silksong.launcher`，可与上游版本同时安装
 
-Signing in to Steam, by QR code or password, goes through
-[JavaSteam](https://github.com/Longi94/JavaSteam), an open-source Steam client library. Signing
-in to GOG happens on GOG's own login page. Your password is never stored: the only thing kept
-is the login token Steam or GOG issues in return, encrypted, and it never leaves the device.
+更完整的改动清单和 arm64 手机上的构建方式见 [FORK.md](FORK.md)。
 
-## AI assistance
+## 从源码构建
 
-Much of this project was written with AI assistance. Everything in it is reviewed and
-tested on real hardware before release.
-
-## Legal
-
-This repository and the APK contain **no game content and nothing Unity-made**. Silksong
-is © Team Cherry, and none of its code, art or audio is distributed here. The APK is a
-build system: it downloads Unity's toolchain, takes *your* game files, and compiles a
-playable build on your own device.
-
-The tooling is MIT-licensed; see [LICENSE](LICENSE). Third-party open-source
-components shipped in the APK are listed in [NOTICE.md](NOTICE.md), which also
-records what the APK deliberately does *not* contain.
-
-## Building from source
-
-You don't need Unity or any game files to build the APK:
+上游的常规构建流程需要 Android SDK、JDK 17+ 和 .NET 8 SDK：
 
 ```bash
-make player     # once: fetch Unity's Android player module (~642 MB)
-make surgery    # once: build bundle-surgery
-make dev        # rebuild, repackage, install
+make player     # 首次：下载 Unity Android Player 模块（约 642 MB）
+make surgery    # 首次：构建 bundle-surgery
+make dev        # 重新构建、打包并安装
 ```
 
-Requires an Android SDK, JDK 17+ and the .NET 8 SDK; on Windows use Git Bash.
-`make docker-apk` does the same in a container. See [COPILOT.md](COPILOT.md)
-for the full development loop.
+在 Windows 上请使用 Git Bash；`make docker-apk` 可在容器中完成同样的构建。完整开发说明见 [COPILOT.md](COPILOT.md)。
+
+本 Fork 的构建环境与改动（包括没有 Android NDK 时在 arm64 手机上使用的预编译 JNI 库和编译期 Unity API 存根）见 [FORK.md](FORK.md)。
+
+## 许可证与致谢
+
+- 代码采用 **MIT** 许可证；见 [LICENSE](LICENSE)。本 Fork 的版权与上游版权行都保留在其中。
+- APK 中的第三方开源组件及其许可证见 [NOTICE.md](NOTICE.md)。
+- 本仓库及其 APK **不包含游戏内容或 Unity 引擎**。Silksong 的代码、美术和音频归 Team Cherry 所有；APK 只是一个构建系统，会在你自己的设备上使用你自己的游戏文件进行编译。
+- 感谢 [jakobkhansen/SilksongAndroid](https://github.com/jakobkhansen/SilksongAndroid) 提供整套移植与构建系统，感谢
+  [ModinMobileSTS/SlayTheAmethystModded](https://github.com/ModinMobileSTS/SlayTheAmethystModded) 提供界面风格和实现思路参考，以及 JavaSteam、BepInEx、Mono、Unity 等第三方组件。
+- 图标和原始设计素材来自上游；感谢 Kaz Kirigiri。  
+- 本项目的开发、汉化和文档使用了 AI 辅助；发布前由维护者检查。
+
+## 问题反馈
+
+使用中遇到问题，请在 [Issues](https://github.com/e35010798-boop/silksong-launcher/issues) 反馈，并尽量附上：
+
+- 手机型号、Android 版本
+- 应用版本和安装来源
+- 出错前执行了哪一步
+- 首页「查看日志」中的相关片段（请先确认不含个人敏感信息）
+
+当前发布版本使用调试签名；由于签名与之前的测试版一致，可以直接覆盖安装。若以后计划长期公开发布，建议固定发布签名密钥。
