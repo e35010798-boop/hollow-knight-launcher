@@ -68,22 +68,22 @@ final class ControlsLayout
     }
 
     static final Action[] ACTIONS = {
-        new Action("Jump", 'Z'),
-        new Action("Attack", 'X'),
-        new Action("Dash", 'C'),
-        new Action("Cast", 'A'),
-        new Action("Super Dash", 'S'),
-        new Action("Dream Nail", 'D'),
-        new Action("Quick Cast", 'F'),
-        new Action("Quick Map", 0x09),
-        new Action("Taunt", 'V'),
-        new Action("Inventory", 'I'),
-        new Action("Inventory: Map", 'M'),
-        new Action("Inventory: Journal", 'J'),
-        new Action("Inventory: Tools", 'Q'),
-        new Action("Inventory: Quests", 'T'),
-        new Action("Pause", 0x1B),
-        new Action("Confirm", 0x0D),
+        new Action("跳跃", 'Z'),
+        new Action("攻击", 'X'),
+        new Action("冲刺", 'C'),
+        new Action("施法", 'A'),
+        new Action("超冲", 'S'),
+        new Action("梦钉", 'D'),
+        new Action("快捷施法", 'F'),
+        new Action("快捷地图", 0x09),
+        new Action("嘲讽", 'V'),
+        new Action("背包", 'I'),
+        new Action("背包：地图", 'M'),
+        new Action("背包：日志", 'J'),
+        new Action("背包：道具", 'Q'),
+        new Action("背包：任务", 'T'),
+        new Action("暂停", 0x1B),
+        new Action("确认", 0x0D),
     };
 
     /** The action a key is the default for, or the key's own name. */
@@ -703,17 +703,15 @@ final class ControlsLayout
     private static final String DEFAULT_LAYOUT = "{\"formatVersion\":2,"
         + "\"name\":{\"locales\":{\"default\":\"Built-in\"}},\"controls\":["
         + joystick("move", 0.2179f, 0.6606f, 1.2f)
-        + "," + button("jump", 0.8481f, 0.6315f, 1.1f, 1f, "Jump", 'Z', "circle")
-        + "," + button("attack", 0.7824f, 0.7842f, 1.1f, 1f, "Attack", 'X', "circle")
-        + "," + button("dash", 0.8770f, 0.4523f, 1.1f, 1f, "Dash", 'C', "circle")
-        + "," + button("cast", 0.7000f, 0.6200f, 1.1f, 1f, "Cast", 'A', "circle")
-        + "," + button("superdash", 0.7000f, 0.4500f, 1.0f, 1f, "Super Dash", 'S', "circle")
-        + "," + button("dreamnail", 0.7850f, 0.4700f, 1.0f, 1f, "Dream Nail", 'D', "circle")
-        + "," + button("q", 0.9168f, 0.7509f, 1.1f, 1f, "Tools", 'Q', "circle")
-        + "," + button("f", 0.8512f, 0.9037f, 1.1f, 1f, "Quick Cast", 'F', "circle")
-        + "," + button("inventory", 0.9551f, 0.4592f, 1.1f, 1f, "Inventory", 'I', "circle")
-        + "," + button("map", 0.9199f, 0.2995f, 1.2f, 1f, "Map", 0x09, "circle")
-        + "," + button("pause", 0.5405f, 0.8690f, 0.6f, 2.25f, "Pause", 0x1B, "rect")
+        + "," + button("jump", 0.8481f, 0.6315f, 1.1f, 1f, "跳跃", 'Z', "circle")
+        + "," + button("attack", 0.7824f, 0.7842f, 1.1f, 1f, "攻击", 'X', "circle")
+        + "," + button("dash", 0.8770f, 0.4523f, 1.1f, 1f, "冲刺", 'C', "circle")
+        + "," + button("cast", 0.7000f, 0.6200f, 1.1f, 1f, "施法", 'A', "circle")
+        + "," + button("superdash", 0.7000f, 0.4500f, 1.0f, 1f, "超冲", 'S', "circle")
+        + "," + button("dreamnail", 0.7850f, 0.4700f, 1.0f, 1f, "梦钉", 'D', "circle")
+        + "," + button("inventory", 0.9551f, 0.4592f, 1.1f, 1f, "背包", 'I', "circle")
+        + "," + button("map", 0.9199f, 0.2995f, 1.2f, 1f, "地图", 0x09, "circle")
+        + "," + button("pause", 0.5405f, 0.8690f, 0.9f, 1f, "暂停", 0x1B, "circle")
         + "]}";
 
     private static String button(String id, float x, float y, float scale, float aspect,

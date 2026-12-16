@@ -52,6 +52,7 @@ class SettingsActivity : Activity() {
     private lateinit var swWideAspect: Switch
     private lateinit var swDirectPresent: Switch
     private lateinit var btnClearBuild: Button
+    private lateinit var btnEditTouchControls: Button
     private lateinit var btnClearCache: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -142,6 +143,11 @@ class SettingsActivity : Activity() {
         }
 
         btnBack.setOnClickListener { finish() }
+
+        btnEditTouchControls = findViewById(R.id.btn_edit_touch_controls)
+        btnEditTouchControls.setOnClickListener {
+            startActivity(Intent().setClassName(packageName, "dev.silksong.shell.ControlsEditorActivity"))
+        }
 
         btnClearBuild = findViewById(R.id.btn_clear_build)
         btnClearBuild.setOnClickListener { confirmClearBuild() }

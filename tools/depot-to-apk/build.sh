@@ -241,6 +241,12 @@ step_5_apk_shell() {
             android:exported="false" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:theme="@style/Theme.SilksongLauncher" />
+        <!-- The on-screen controls layout/size editor; opened from Settings by class name. -->
+        <activity android:name="dev.silksong.shell.ControlsEditorActivity"
+            android:exported="false" android:process=":launcher"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@style/Theme.SilksongLauncher" />
         <!--
           Foreground only while a sign-in is waiting on the user, so switching
           to the Steam app for a Guard code cannot have the :launcher process
@@ -444,6 +450,7 @@ EOF
     cp -f "$SCRIPT_DIR/shell/TabletopGeometry.java" "$sh/src/"
     cp -f "$SCRIPT_DIR/shell/ControlsLayout.java" "$sh/src/"
     cp -f "$SCRIPT_DIR/shell/TouchControlsView.java" "$sh/src/"
+    cp -f "$SCRIPT_DIR/shell/ControlsEditorActivity.java" "$sh/src/"
 
     local unity_classes="$VARIATION/Classes/classes.jar"
     local cp="$unity_classes:$android_jar"
@@ -452,7 +459,8 @@ EOF
     local srcs=("$sh/src/PlayerActivity.java" "$sh/src/GameActivity.java" "$sh/src/SecondaryDisplay.java"
                 "$sh/src/DirectPresent.java" "$sh/src/FrameDeadline.java"
                 "$sh/src/ShellSettings.java" "$sh/src/TabletopGeometry.java"
-                "$sh/src/ControlsLayout.java" "$sh/src/TouchControlsView.java")
+                "$sh/src/ControlsLayout.java" "$sh/src/TouchControlsView.java"
+                "$sh/src/ControlsEditorActivity.java")
     if (( have_launcher )); then
         cp="$cp:$sh/aar/classes.jar"
         changed+=("$sh/aar/classes.jar")

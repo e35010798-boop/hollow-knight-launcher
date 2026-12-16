@@ -195,8 +195,22 @@
         android:text="@string/settings_touch_controls_subtitle"
         android:textColor="@color/text_dim"
         android:textSize="12sp"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="8dp"
         android:layout_marginStart="4dp" />
+
+    <Button
+        android:id="@+id/btn_edit_touch_controls"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_edit_touch_controls"
+        android:textSize="14sp"
+        android:textColor="@color/text_on_control"
+        android:backgroundTint="@color/surface_control"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:minHeight="0dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginBottom="24dp" />
 
     <!-- ───── Wide aspect ───── -->
 

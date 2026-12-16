@@ -3,6 +3,7 @@ package dev.silksong.shell;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
@@ -13,6 +14,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 // The on-screen controls: drawn over the game, and turned into key presses.
@@ -48,6 +50,9 @@ final class TouchControlsView extends View
     private SelectionListener selectionListener;
     private boolean editing;
     private final float density;
+    private final HashMap<String, Bitmap> customArt = new HashMap<>();
+    private Bitmap customStickBase;
+    private Bitmap customStickKnob;
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -98,7 +103,39 @@ final class TouchControlsView extends View
         guideText.setColor(0x88FFFFFF);
         guideText.setTextSize(16f * density);
         guideText.setTextAlign(Paint.Align.CENTER);
+        loadCustomArt();
         setWillNotDraw(false);
+    }
+
+    /**
+     * The generated button sheet and joystick base from the fork's approved
+     * skin. They live in the launcher's drawable resources, so the shell can
+     * resolve them by name even though the R class belongs to the launcher.
+     * Missing resources fall back to the existing shape/text rendering.
+     */
+    private void loadCustomArt()
+    {
+        for (String id : new String[] { "jump", "attack", "dash", "cast", "superdash",
+                "dreamnail", "inventory", "map", "pause" })
+        {
+            Bitmap b = loadDrawable("touch_btn_" + id);
+            if (b != null) customArt.put(id, b);
+        }
+        customStickBase = loadDrawable("touch_stick_base");
+        customStickKnob = loadDrawable("touch_stick_knob");
+    }
+
+    private Bitmap loadDrawable(String name)
+    {
+        try
+        {
+            int res = getResources().getIdentifier(name, "drawable", getContext().getPackageName());
+            return res == 0 ? null : BitmapFactory.decodeResource(getResources(), res);
+        }
+        catch (Throwable ignored)
+        {
+            return null;
+        }
     }
 
     void setLayout(ControlsLayout layout)
@@ -117,6 +154,14 @@ final class TouchControlsView extends View
     void setSelectionListener(SelectionListener l) { selectionListener = l; }
     void setEditing(boolean editing) { releaseAll(); this.editing = editing; invalidate(); }
     ControlsLayout.Control getSelected() { return selected; }
+
+    /** Used by the settings editor's −/+ controls for the selected button. */
+    void scaleSelected(float factor)
+    {
+        if (selected == null) return;
+        selected.scale = ControlsLayout.clamp(selected.scale * factor, 0.3f, 4f);
+        invalidate();
+    }
 
     void setGuides(List<RectF> rects, List<String> names)
     {
@@ -512,6 +557,14 @@ final class TouchControlsView extends View
         if (down) rect.inset(rect.width() * 0.03f, rect.height() * 0.03f);
         int a = Math.round(255 * alpha * (down ? c.activeAlpha : c.alpha));
 
+        Bitmap custom = customArt.get(c.id);
+        if (custom != null)
+        {
+            bitmapPaint.setAlpha(a);
+            canvas.drawBitmap(custom, null, rect, bitmapPaint);
+            return;
+        }
+
         ControlsLayout.Icon icon = down && c.activeIcon != null ? c.activeIcon : c.icon;
         if (icon != null)
         {
@@ -572,6 +625,11 @@ final class TouchControlsView extends View
 
         ControlsLayout.Icon outer = active && c.activeOuterIcon != null ? c.activeOuterIcon : c.outerIcon;
         if (outer != null) drawBitmap(canvas, outer, rect, a);
+        else if (customStickBase != null)
+        {
+            bitmapPaint.setAlpha(a);
+            canvas.drawBitmap(customStickBase, null, rect, bitmapPaint);
+        }
         else
         {
             fill.setStyle(Paint.Style.FILL);
@@ -593,6 +651,13 @@ final class TouchControlsView extends View
             float kr = r * inner.scale;
             rect.set(kx - kr, ky - kr, kx + kr, ky + kr);
             drawBitmap(canvas, inner, rect, a);
+        }
+        else if (customStickKnob != null)
+        {
+            float kr = r * 0.45f;
+            rect.set(kx - kr, ky - kr, kx + kr, ky + kr);
+            bitmapPaint.setAlpha(a);
+            canvas.drawBitmap(customStickKnob, null, rect, bitmapPaint);
         }
         else
         {

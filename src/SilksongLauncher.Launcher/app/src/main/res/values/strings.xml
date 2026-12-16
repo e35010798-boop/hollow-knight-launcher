@@ -100,7 +100,8 @@
     <string name="settings_dual_screen">双屏模式</string>
     <string name="settings_dual_screen_subtitle">在第二块屏幕上显示背包、地图、任务、日志和纹章，并支持触控。适用于 Ayn Thor 等双屏设备。</string>
     <string name="settings_touch_controls">屏幕虚拟手柄</string>
-    <string name="settings_touch_controls_subtitle">在游戏画面上显示触控摇杆和按键，采用开源方案的简洁布局；下次启动游戏生效。</string>
+    <string name="settings_touch_controls_subtitle">在游戏画面上显示触控摇杆和按键；可调整布局和按键大小，下次启动游戏生效。</string>
+    <string name="settings_edit_touch_controls">调整手柄布局与按键大小</string>
     <string name="settings_show_top_hud">上屏显示生命值 HUD</string>
     <string name="settings_show_top_hud_subtitle">双屏模式下，在主屏幕同时显示生命、丝线和已装备的工具。</string>
     <string name="settings_wide_aspect">解除画面比例限制</string>
