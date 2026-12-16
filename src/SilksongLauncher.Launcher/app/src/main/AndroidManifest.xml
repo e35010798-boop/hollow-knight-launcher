@@ -8,6 +8,8 @@
       because JavaSteam doesn't query connectivity, just opens sockets.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!--
       Ending a builder process when a build is cancelled goes down the
@@ -125,6 +127,14 @@
             android:name="dev.silksong.launcher.MonoServiceAlt"
             android:exported="false"
             android:process=":builder2" />
+        <!-- Foreground only while a sign-in is waiting on the user, so switching
+             to the Steam app for a Guard code cannot have the :launcher process
+             reclaimed underneath the in-flight session. -->
+        <service
+            android:name="dev.silksong.launcher.LoginKeepAliveService"
+            android:exported="false"
+            android:process=":launcher"
+            android:stopWithTask="true" />
     </application>
 
 </manifest>

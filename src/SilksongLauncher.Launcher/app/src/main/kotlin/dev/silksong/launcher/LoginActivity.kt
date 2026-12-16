@@ -105,6 +105,7 @@ class LoginActivity : Activity() {
     }
 
     override fun onDestroy() {
+        LoginKeepAliveService.stop(this)
         submitCode = null
         scope.cancel()
         session?.close()
@@ -115,6 +116,7 @@ class LoginActivity : Activity() {
 
     private fun startQr() {
         stopAuth()
+        LoginKeepAliveService.start(this)
         imgQr.setImageBitmap(null)
         btnQrRetry.visibility = View.GONE
         progress.visibility = View.VISIBLE
@@ -175,6 +177,7 @@ class LoginActivity : Activity() {
 
         hideKeyboard()
         stopAuth()
+        LoginKeepAliveService.start(this)
 
         // The QR belonged to the session just closed, so it can no longer be
         // completed by scanning it.
@@ -260,6 +263,7 @@ class LoginActivity : Activity() {
     // ── shared ──────────────────────────────────────────────────────────────
 
     private fun succeed(accountName: String, refreshToken: String) {
+        LoginKeepAliveService.stop(this)
         progress.visibility = View.GONE
         rowGuard.visibility = View.GONE
         btnQrRetry.visibility = View.GONE
@@ -275,6 +279,7 @@ class LoginActivity : Activity() {
 
     private fun showError(t: Throwable) {
         LauncherLog.log("Login error: ${t.message}")
+        LoginKeepAliveService.stop(this)
         submitCode = null
         progress.visibility = View.GONE
         rowGuard.visibility = View.GONE
@@ -293,6 +298,7 @@ class LoginActivity : Activity() {
     /** The QR flow failed before Steam gave us a code; keep a retry within reach. */
     private fun showQrError(t: Throwable) {
         LauncherLog.log("QR login error: ${t.message}")
+        LoginKeepAliveService.stop(this)
         submitCode = null
         progress.visibility = View.GONE
         rowGuard.visibility = View.GONE
@@ -367,6 +373,7 @@ class LoginActivity : Activity() {
 
     private fun cancelAndFinish() {
         stopAuth()
+        LoginKeepAliveService.stop(this)
         setResult(RESULT_CANCELED)
         finish()
     }

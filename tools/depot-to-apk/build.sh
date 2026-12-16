@@ -242,6 +242,14 @@ step_5_apk_shell() {
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:theme="@style/Theme.SilksongLauncher" />
         <!--
+          Foreground only while a sign-in is waiting on the user, so switching
+          to the Steam app for a Guard code cannot have the :launcher process
+          reclaimed underneath the in-flight session.
+        -->
+        <service android:name="dev.silksong.launcher.LoginKeepAliveService"
+            android:exported="false" android:process=":launcher"
+            android:stopWithTask="true" />
+        <!--
           The two builder processes. See MonoService: the .NET runtime needs a
           process of its own, cannot be started twice in one, and a run
           therefore ends by killing the process it ran in. There are two so
@@ -274,6 +282,8 @@ XML
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="$TARGET_SDK" />
     <uses-feature android:glEsVersion="0x00030002" android:required="true" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!--
       Haptics. The game mixes vibration every frame and hands it to InControl,
       whose UnityInputDevice.Vibrate is an empty method on Android, so
