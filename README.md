@@ -7,6 +7,7 @@
 - 中文界面；Steam Cloud / GOG 云存档自动同步；存档 zip 导入导出
 - 支持 BepInEx 5 模组（Beta）
 - 需要 Android 8+ / arm64，并自备正版游戏；APK 不含游戏本体、Unity 引擎或任何游戏资源
+- 当前 APK 下载：[GitHub Releases](https://github.com/e35010798-boop/silksong-launcher/releases/tag/v1.0.0)
 
 本项目是基于 SilksongAndroid（MIT）的中文增强 Fork，界面风格参考 Slay the Amethyst。详细改动、使用与构建说明见 [FORK.md](FORK.md)。
 
@@ -42,7 +43,7 @@ Steam integration for game files and cloud saves, and the same for the GOG versi
 ## Setup
 
 1. Download the latest APK from
-   [Releases](https://github.com/jakobkhansen/SilksongAndroid/releases/latest)
+   [Releases](https://github.com/e35010798-boop/silksong-launcher/releases/tag/v1.0.0)
    and install it.
 2. Supply your own game files. Either copy them across from your PC yourself,
    or let the app fetch them for you by signing in to Steam or GOG.
