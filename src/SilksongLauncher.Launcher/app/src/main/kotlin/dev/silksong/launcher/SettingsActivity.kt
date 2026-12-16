@@ -45,6 +45,7 @@ class SettingsActivity : Activity() {
     private lateinit var swAutoPull: Switch
     private lateinit var swAutoPush: Switch
     private lateinit var spPerfOverlay: Spinner
+    private lateinit var spRumbleSource: Spinner
     private lateinit var swSkipIntro: Switch
     private lateinit var swDualScreen: Switch
     private lateinit var swTouchControls: Switch
@@ -64,6 +65,7 @@ class SettingsActivity : Activity() {
         swAutoPull = findViewById(R.id.sw_auto_pull)
         swAutoPush = findViewById(R.id.sw_auto_push)
         spPerfOverlay = findViewById(R.id.sp_perf_overlay)
+        spRumbleSource = findViewById(R.id.sp_rumble_source)
         swSkipIntro = findViewById(R.id.sw_skip_intro)
         swDualScreen = findViewById(R.id.sw_dual_screen)
         swTouchControls = findViewById(R.id.sw_touch_controls)
@@ -80,6 +82,10 @@ class SettingsActivity : Activity() {
             this, R.array.settings_perf_overlay_modes, R.layout.settings_spinner_item,
         ).apply { setDropDownViewResource(R.layout.settings_spinner_dropdown_item) }
         spPerfOverlay.setSelection(settings.perfOverlayMode.ordinal, false)
+        spRumbleSource.adapter = ArrayAdapter.createFromResource(
+            this, R.array.settings_rumble_source_modes, R.layout.settings_spinner_item,
+        ).apply { setDropDownViewResource(R.layout.settings_spinner_dropdown_item) }
+        spRumbleSource.setSelection(settings.rumbleSource.ordinal, false)
         swSkipIntro.isChecked = settings.skipIntro
         swDualScreen.isChecked = settings.dualScreen
         swTouchControls.isChecked = settings.touchControls
@@ -113,6 +119,16 @@ class SettingsActivity : Activity() {
                 if (mode == settings.perfOverlayMode) return
                 settings.perfOverlayMode = mode
                 LauncherLog.log("Settings: perf overlay → ${mode.name.lowercase()} (takes effect on next game launch)")
+            }
+            override fun onNothingSelected(parent: AdapterView<*>) {}
+        })
+        spRumbleSource.setOnItemSelectedListener(object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
+                val source = SettingsStore.RumbleSource.values()[position]
+                // Spinner reports its first layout as a selection too.
+                if (source == settings.rumbleSource) return
+                settings.rumbleSource = source
+                LauncherLog.log("Settings: rumble source → ${source.name.lowercase()} (takes effect on next game launch)")
             }
             override fun onNothingSelected(parent: AdapterView<*>) {}
         })

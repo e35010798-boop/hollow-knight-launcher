@@ -41,6 +41,9 @@ class SettingsStore(context: Context) {
 
     enum class PerfOverlayMode { OFF, MINIMAL, DETAILED }
 
+    /** Which actuator the in-game AndroidRumble patch drives. */
+    enum class RumbleSource { AUTO, PHONE, GAMEPAD }
+
     /**
      * The in-game OnGUI overlay (PerfOverlay.cs, Unity side): off, minimal
      * (just the FPS number) or detailed (FPS, frame breakdown, CPU, GPU, RAM
@@ -101,6 +104,27 @@ class SettingsStore(context: Context) {
     var touchControls: Boolean
         get() = prefs.getBoolean(KEY_TOUCH_CONTROLS, true)
         set(value) { prefs.edit().putBoolean(KEY_TOUCH_CONTROLS, value).apply() }
+
+    /**
+     * Which device receives the game's haptics. AUTO follows a physical
+     * controller when one is connected and otherwise uses the phone; PHONE
+     * and GAMEPAD pin the source. Exported to the AndroidRumble patch in the
+     * release package; the patch rechecks a connected controller while play
+     * is running. Default AUTO.
+     */
+    var rumbleSource: RumbleSource
+        get() = when (prefs.getString(KEY_RUMBLE_SOURCE, "auto")) {
+            "phone" -> RumbleSource.PHONE
+            "gamepad" -> RumbleSource.GAMEPAD
+            else -> RumbleSource.AUTO
+        }
+        set(value) {
+            prefs.edit().putString(KEY_RUMBLE_SOURCE, when (value) {
+                RumbleSource.AUTO -> "auto"
+                RumbleSource.PHONE -> "phone"
+                RumbleSource.GAMEPAD -> "gamepad"
+            }).apply()
+        }
 
     /**
      * Also keep the original health / crest / silk / equipped-tool HUD on the main screen
@@ -180,6 +204,7 @@ class SettingsStore(context: Context) {
             append(KEY_SHOW_TOP_HUD).append('=').append(showTopHud).append('\n')
             append(KEY_WIDE_ASPECT).append('=').append(wideAspect).append('\n')
             append(KEY_DIRECT_PRESENT).append('=').append(directPresent).append('\n')
+            append(KEY_RUMBLE_SOURCE).append('=').append(rumbleSource.name.lowercase()).append('\n')
         }
         try {
             val out = File(dir, "game-settings.txt")
@@ -212,5 +237,6 @@ class SettingsStore(context: Context) {
         const val KEY_SHOW_TOP_HUD = "dualscreen_show_top_hud"
         const val KEY_WIDE_ASPECT = "wide_aspect"
         const val KEY_DIRECT_PRESENT = "direct_present"
+        const val KEY_RUMBLE_SOURCE = "rumble_source"
     }
 }

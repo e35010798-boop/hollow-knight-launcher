@@ -71,85 +71,242 @@ public class AndroidRumble : MonoBehaviour
         go.AddComponent<AndroidRumble>();
     }
 
-    AndroidJavaObject _vibrator;
+    AndroidJavaObject _vibrator;     // selected output: phone or the gamepad
+    AndroidJavaObject _phoneVibrator;
+    AndroidJavaObject _gamepadVibrator;
+    int _gamepadDeviceId = -1;
     AndroidJavaClass _effectClass;
     AndroidJavaObject _attributes;
     bool _hasAmplitude;
-    bool _dead;                 // JNI unavailable: stay quiet forever
+    bool _dead;                      // JNI unavailable: stay quiet forever
+    bool _classesReady;
+    bool _phoneResolved;
+    int _sdk = -1;
+    string _source;                  // auto, phone or gamepad, read once
+    float _nextTargetCheck;
 
     float _nextRefresh;
-    float _playing = -1f;       // last amplitude handed to the device
+    float _playing = -1f;            // last amplitude handed to the device
     GamepadVibrationMixer _mixer;
 
     void OnDestroy()
     {
         try { Stop(); } catch (Exception) { }
-        if (_vibrator != null) { _vibrator.Dispose(); _vibrator = null; }
+        if (_gamepadVibrator != null) { _gamepadVibrator.Dispose(); _gamepadVibrator = null; }
+        if (_phoneVibrator != null) { _phoneVibrator.Dispose(); _phoneVibrator = null; }
         if (_effectClass != null) { _effectClass.Dispose(); _effectClass = null; }
         if (_attributes != null) { _attributes.Dispose(); _attributes = null; }
     }
 
     // ─── the device ─────────────────────────────────────────────────────────
 
-    bool EnsureVibrator()
+    bool EnsureClasses()
     {
+        if (_classesReady) return true;
         if (_dead) return false;
-        if (_vibrator != null) return true;
-
         try
         {
-            AndroidJavaObject ctx = Context();
-            if (ctx == null) { _dead = true; return false; }
-
-            int sdk;
             using (var version = new AndroidJavaClass("android.os.Build$VERSION"))
-                sdk = version.GetStatic<int>("SDK_INT");
-
-            if (sdk >= 31)
-            {
-                // Android 12 deprecated the bare VIBRATOR_SERVICE in favour of a
-                // manager that can address several actuators; the default one is
-                // the handset's.
-                using (var mgr = ctx.Call<AndroidJavaObject>("getSystemService", "vibrator_manager"))
-                {
-                    if (mgr == null) { _dead = true; return false; }
-                    _vibrator = mgr.Call<AndroidJavaObject>("getDefaultVibrator");
-                }
-            }
-            else
-            {
-                _vibrator = ctx.Call<AndroidJavaObject>("getSystemService", "vibrator");
-            }
-            ctx.Dispose();
-
-            if (_vibrator == null) { _dead = true; return false; }
-
-            if (!_vibrator.Call<bool>("hasVibrator"))
-            {
-                Debug.Log(Tag + "device reports no vibrator; disabled");
-                _dead = true;
-                return false;
-            }
-
-            // Without amplitude control every effect plays at full strength, so
-            // a gentle rumble would be indistinguishable from a heavy one. Still
-            // better than silence, so we play on/off instead of giving up.
-            _hasAmplitude = _vibrator.Call<bool>("hasAmplitudeControl");
+                _sdk = version.GetStatic<int>("SDK_INT");
             _effectClass = new AndroidJavaClass("android.os.VibrationEffect");
             _attributes = BuildGameAttributes();
-
-            Debug.Log(Tag + "vibrator ready (sdk=" + sdk + " amplitudeControl=" + _hasAmplitude
-                      + " gameAttributes=" + (_attributes != null) + ")");
+            _classesReady = true;
             return true;
         }
         catch (Exception e)
         {
-            // Missing permission, no service, a stripped JNI binding: all mean
-            // the same thing here, which is that the game plays without haptics.
-            Debug.LogWarning(Tag + "unavailable, vibration disabled: " + e.Message);
+            Debug.LogWarning(Tag + "Android vibration unavailable: " + e.Message);
             _dead = true;
             return false;
         }
+    }
+
+    string Source()
+    {
+        if (_source != null) return _source;
+        string value = null;
+        try { value = SilksongPatches.Settings.GetString("rumble_source", "auto"); }
+        catch (Exception) { }
+        if (value == null) value = "auto";
+        value = value.Trim().ToLowerInvariant();
+        if (value != "auto" && value != "phone" && value != "gamepad") value = "auto";
+        _source = value;
+        Debug.Log(Tag + "vibration source: " + _source);
+        return _source;
+    }
+
+    void UpdateTarget()
+    {
+        if (Time.unscaledTime < _nextTargetCheck) return;
+        _nextTargetCheck = Time.unscaledTime + 0.5f;
+        if (!EnsureClasses())
+        {
+            SwapTarget(null);
+            return;
+        }
+
+        string source = Source();
+        AndroidJavaObject target;
+        if (source == "phone")
+        {
+            target = EnsurePhone();
+        }
+        else
+        {
+            target = FindGamepad();
+            if (target == null && source == "auto") target = EnsurePhone();
+        }
+        SwapTarget(target);
+    }
+
+    void SwapTarget(AndroidJavaObject target)
+    {
+        if (ReferenceEquals(target, _vibrator)) return;
+        Stop();
+        _vibrator = target;
+        _hasAmplitude = false;
+        if (target == null) return;
+        try { _hasAmplitude = target.Call<bool>("hasAmplitudeControl"); }
+        catch (Exception) { }
+    }
+
+    AndroidJavaObject EnsurePhone()
+    {
+        if (_phoneResolved) return _phoneVibrator;
+        _phoneResolved = true;
+        try
+        {
+            AndroidJavaObject ctx = Context();
+            if (ctx == null) return null;
+            try
+            {
+                if (_sdk >= 31)
+                {
+                    // The default vibrator is the handset's. A controller's is
+                    // obtained below from its InputDevice.
+                    using (var mgr = ctx.Call<AndroidJavaObject>("getSystemService", "vibrator_manager"))
+                        if (mgr != null) _phoneVibrator = mgr.Call<AndroidJavaObject>("getDefaultVibrator");
+                }
+                else
+                {
+                    _phoneVibrator = ctx.Call<AndroidJavaObject>("getSystemService", "vibrator");
+                }
+            }
+            finally { ctx.Dispose(); }
+
+            if (_phoneVibrator != null && !_phoneVibrator.Call<bool>("hasVibrator"))
+            {
+                _phoneVibrator.Dispose();
+                _phoneVibrator = null;
+            }
+            if (_phoneVibrator != null)
+                Debug.Log(Tag + "phone vibrator ready (sdk=" + _sdk + ")");
+            else
+                Debug.LogWarning(Tag + "no phone vibrator");
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning(Tag + "phone vibrator unavailable: " + e.Message);
+        }
+        return _phoneVibrator;
+    }
+
+    AndroidJavaObject FindGamepad()
+    {
+        if (_sdk < 30) return null;
+        try
+        {
+            AndroidJavaObject ctx = Context();
+            if (ctx == null) return null;
+            AndroidJavaObject input = null;
+            try
+            {
+                input = ctx.Call<AndroidJavaObject>("getSystemService", "input");
+                if (input == null) return null;
+                int[] ids = input.Call<int[]>("getInputDeviceIds");
+                if (ids == null) { ClearGamepad(); return null; }
+
+                int gamepadSource, joystickSource;
+                using (var deviceClass = new AndroidJavaClass("android.view.InputDevice"))
+                {
+                    gamepadSource = deviceClass.GetStatic<int>("SOURCE_GAMEPAD");
+                    joystickSource = deviceClass.GetStatic<int>("SOURCE_JOYSTICK");
+                }
+
+                for (int i = 0; i < ids.Length; i++)
+                {
+                    int id = ids[i];
+                    AndroidJavaObject device = null;
+                    try
+                    {
+                        device = input.Call<AndroidJavaObject>("getInputDevice", id);
+                        if (device == null) continue;
+                        if (device.Call<bool>("isVirtual")) continue;
+                        if (_sdk >= 29 && !device.Call<bool>("isExternal")) continue;
+                        string name = device.Call<string>("getName");
+                        if (name != null && name.StartsWith("uinput-", StringComparison.Ordinal)) continue;
+                        int sources = device.Call<int>("getSources");
+                        bool gamepad = (sources & gamepadSource) == gamepadSource;
+                        bool joystick = (sources & joystickSource) == joystickSource;
+                        if (!gamepad && !joystick) continue;
+
+                        if (id == _gamepadDeviceId && _gamepadVibrator != null) return _gamepadVibrator;
+
+                        AndroidJavaObject vibrator = null;
+                        try { vibrator = device.Call<AndroidJavaObject>("getVibrator"); }
+                        catch (Exception) { }
+                        if (vibrator == null && _sdk >= 31)
+                        {
+                            try
+                            {
+                                using (var mgr = device.Call<AndroidJavaObject>("getVibratorManager"))
+                                    if (mgr != null) vibrator = mgr.Call<AndroidJavaObject>("getDefaultVibrator");
+                            }
+                            catch (Exception) { }
+                        }
+                        if (vibrator == null) continue;
+                        bool hasVibrator = false;
+                        try { hasVibrator = vibrator.Call<bool>("hasVibrator"); }
+                        catch (Exception) { }
+                        if (!hasVibrator)
+                        {
+                            vibrator.Dispose();
+                            continue;
+                        }
+
+                        ClearGamepad();
+                        _gamepadVibrator = vibrator;
+                        _gamepadDeviceId = id;
+                        Debug.Log(Tag + "gamepad vibrator selected (" + name + ", id=" + id + ")");
+                        return _gamepadVibrator;
+                    }
+                    catch (Exception) { }
+                    finally { if (device != null) device.Dispose(); }
+                }
+                ClearGamepad();
+                return null;
+            }
+            finally
+            {
+                if (input != null) input.Dispose();
+                ctx.Dispose();
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning(Tag + "gamepad vibration scan unavailable: " + e.Message);
+            return null;
+        }
+    }
+
+    void ClearGamepad()
+    {
+        if (_gamepadVibrator != null)
+        {
+            _gamepadVibrator.Dispose();
+            _gamepadVibrator = null;
+        }
+        _gamepadDeviceId = -1;
     }
 
     // The application context, taken from the framework rather than from Unity's
@@ -194,11 +351,12 @@ public class AndroidRumble : MonoBehaviour
     {
         RefreshFlags();
         if (Flag("off", false)) { Stop(); return; }
+        UpdateTarget();
 
         if (Flag("test", false) && !_testedThisFlagSet)
         {
             _testedThisFlagSet = true;
-            if (EnsureVibrator()) { Play(1f); Debug.Log(Tag + "test pulse"); }
+            if (_vibrator != null) { Play(1f); Debug.Log(Tag + "test pulse"); }
             return;
         }
 
@@ -230,7 +388,7 @@ public class AndroidRumble : MonoBehaviour
         // effect is due to expire.
         if (_playing >= 0f && Mathf.Abs(amplitude - _playing) < 0.05f) return;
 
-        if (EnsureVibrator()) Play(amplitude);
+        if (_vibrator != null) Play(amplitude);
     }
 
     bool _testedThisFlagSet;
@@ -279,6 +437,7 @@ public class AndroidRumble : MonoBehaviour
 
     void Play(float amplitude)
     {
+        if (_vibrator == null || _effectClass == null) return;
         try
         {
             // Android takes 1..255; 0 means "stop", which is Stop()'s job.
@@ -295,8 +454,8 @@ public class AndroidRumble : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogWarning(Tag + "vibrate failed, disabling: " + e.Message);
-            _dead = true;
+            Debug.LogWarning(Tag + "vibrate failed: " + e.Message);
+            _playing = -1f;
         }
     }
 

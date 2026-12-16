@@ -102,6 +102,13 @@
     <string name="settings_touch_controls">屏幕虚拟手柄</string>
     <string name="settings_touch_controls_subtitle">在游戏画面上显示触控摇杆和按键；可调整布局和按键大小，下次启动游戏生效。</string>
     <string name="settings_edit_touch_controls">调整手柄布局与按键大小</string>
+    <string name="settings_rumble_source">体感振动源</string>
+    <string name="settings_rumble_source_subtitle">自动：连接实体手柄时用手柄振动，否则用手机；也可固定只用手机或只用手柄。下次启动游戏生效。</string>
+    <string-array name="settings_rumble_source_modes">
+        <item>自动（优先手柄）</item>
+        <item>仅手机</item>
+        <item>仅手柄</item>
+    </string-array>
     <string name="settings_show_top_hud">上屏显示生命值 HUD</string>
     <string name="settings_show_top_hud_subtitle">双屏模式下，在主屏幕同时显示生命、丝线和已装备的工具。</string>
     <string name="settings_wide_aspect">解除画面比例限制</string>
