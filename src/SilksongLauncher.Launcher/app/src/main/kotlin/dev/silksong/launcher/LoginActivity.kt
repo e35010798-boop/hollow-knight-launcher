@@ -31,6 +31,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -59,6 +60,7 @@ class LoginActivity : Activity() {
     private lateinit var imgQr: ImageView
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
+    private lateinit var btnQrRetry: Button
     private lateinit var btnCancel: Button
     private lateinit var btnSignIn: Button
     private lateinit var editUsername: EditText
@@ -75,6 +77,7 @@ class LoginActivity : Activity() {
         imgQr = findViewById(R.id.img_qr)
         progress = findViewById(R.id.login_progress)
         status = findViewById(R.id.txt_login_status)
+        btnQrRetry = findViewById(R.id.btn_qr_retry)
         btnCancel = findViewById(R.id.btn_cancel)
         btnSignIn = findViewById(R.id.btn_sign_in)
         editUsername = findViewById(R.id.edit_username)
@@ -86,6 +89,7 @@ class LoginActivity : Activity() {
         btnCancel.setOnClickListener { cancelAndFinish() }
         btnSignIn.setOnClickListener { startCredentials() }
         btnGuard.setOnClickListener { submitGuard() }
+        btnQrRetry.setOnClickListener { startQr() }
 
         editPassword.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) { startCredentials(); true } else false
@@ -107,6 +111,9 @@ class LoginActivity : Activity() {
     // ── QR ──────────────────────────────────────────────────────────────────
 
     private fun startQr() {
+        stopAuth()
+        imgQr.setImageBitmap(null)
+        btnQrRetry.visibility = View.GONE
         progress.visibility = View.VISIBLE
         status.text = getString(R.string.login_status_connecting)
 
@@ -117,7 +124,10 @@ class LoginActivity : Activity() {
             try {
                 QrAuth.run(s, deviceName = DEVICE_NAME)
                     .onEach { event -> handleQrEvent(event) }
-                    .catch { t -> showError(t) }
+                    .catch { t ->
+                        if (t is CancellationException) throw t
+                        showQrError(t)
+                    }
                     .collect { /* handled via onEach */ }
             } finally {
                 s.close()
@@ -133,11 +143,17 @@ class LoginActivity : Activity() {
         when (event) {
             is QrAuth.Event.ChallengeUrl -> {
                 progress.visibility = View.GONE
+                btnQrRetry.visibility = View.GONE
                 status.text = getString(R.string.login_status_waiting)
-                val bmp: Bitmap = QrRenderer.render(event.url, sizePx = 800)
+                // ZXing + scaling is CPU work; keep it off the UI thread so a
+                // new/rotated code does not stall the login screen.
+                val bmp: Bitmap = withContext(Dispatchers.Default) {
+                    QrRenderer.render(event.url, sizePx = 800)
+                }
                 imgQr.setImageBitmap(bmp)
             }
             QrAuth.Event.Polling -> {
+                btnQrRetry.visibility = View.GONE
                 status.text = getString(R.string.login_status_polling)
             }
             is QrAuth.Event.Success -> succeed(event.accountName, event.refreshToken)
@@ -160,6 +176,7 @@ class LoginActivity : Activity() {
         // The QR belonged to the session just closed, so it can no longer be
         // completed by scanning it.
         imgQr.setImageBitmap(null)
+        btnQrRetry.visibility = View.GONE
         rowGuard.visibility = View.GONE
         progress.visibility = View.VISIBLE
         status.text = getString(R.string.login_status_signing_in)
@@ -171,7 +188,10 @@ class LoginActivity : Activity() {
             try {
                 CredentialsAuth.run(s, username, password, DEVICE_NAME)
                     .onEach { event -> handleCredentialsEvent(event) }
-                    .catch { t -> showError(t) }
+                    .catch { t ->
+                        if (t is CancellationException) throw t
+                        showError(t)
+                    }
                     .collect { /* handled via onEach */ }
             } finally {
                 s.close()
@@ -233,6 +253,7 @@ class LoginActivity : Activity() {
     private fun succeed(accountName: String, refreshToken: String) {
         progress.visibility = View.GONE
         rowGuard.visibility = View.GONE
+        btnQrRetry.visibility = View.GONE
         status.text = getString(R.string.login_status_done, accountName)
         setResult(RESULT_OK, Intent().apply {
             putExtra(EXTRA_ACCOUNT, accountName)
@@ -248,10 +269,46 @@ class LoginActivity : Activity() {
         submitCode = null
         progress.visibility = View.GONE
         rowGuard.visibility = View.GONE
-        status.text = getString(
-            R.string.login_status_error,
-            t.message ?: t.javaClass.simpleName,
-        )
+        btnQrRetry.visibility = View.GONE
+        status.text = if (isNetworkFailure(t)) {
+            getString(R.string.login_network_error)
+        } else {
+            getString(R.string.login_status_error, t.message ?: t.javaClass.simpleName)
+        }
+    }
+
+    /** The QR flow failed before Steam gave us a code; keep a retry within reach. */
+    private fun showQrError(t: Throwable) {
+        LauncherLog.log("QR login error: ${t.message}")
+        submitCode = null
+        progress.visibility = View.GONE
+        rowGuard.visibility = View.GONE
+        imgQr.setImageBitmap(null)
+        btnQrRetry.visibility = View.VISIBLE
+        status.text = if (isNetworkFailure(t)) {
+            getString(R.string.login_network_error)
+        } else {
+            getString(R.string.login_qr_error, t.message ?: t.javaClass.simpleName)
+        }
+    }
+
+    /** JavaSteam surfaces socket/TLS failures as generic runtime messages. */
+    private fun isNetworkFailure(t: Throwable): Boolean {
+        var current: Throwable? = t
+        while (current != null) {
+            val message = current.message?.lowercase().orEmpty()
+            if (message.contains("disconnected before connect") ||
+                message.contains("timeout waiting for connectedcallback") ||
+                message.contains("connection reset") ||
+                message.contains("connection refused") ||
+                message.contains("failed to connect") ||
+                message.contains("unable to resolve host") ||
+                message.contains("broken pipe") ||
+                message.contains("timeout")
+            ) return true
+            current = current.cause
+        }
+        return false
     }
 
     /** Cancels whichever flow is running and releases anything waiting on it. */

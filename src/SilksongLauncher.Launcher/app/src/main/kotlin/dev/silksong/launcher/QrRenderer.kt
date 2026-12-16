@@ -26,12 +26,17 @@ object QrRenderer {
             EncodeHintType.MARGIN to 1,
         )
         val matrix = QRCodeWriter().encode(data, BarcodeFormat.QR_CODE, sizePx, sizePx, hints)
-        val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565)
+        // Fill an int array and hand it to Android once. The previous version
+        // called Bitmap.setPixel() for every pixel (640k JNI calls at 800px),
+        // which could take long enough to drop frames when it ran on the UI
+        // thread. This is both cheaper and easier to call off the main thread.
+        val pixels = IntArray(sizePx * sizePx)
         for (y in 0 until sizePx) {
+            val row = y * sizePx
             for (x in 0 until sizePx) {
-                bmp.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+                pixels[row + x] = if (matrix[x, y]) Color.BLACK else Color.WHITE
             }
         }
-        return bmp
+        return Bitmap.createBitmap(pixels, sizePx, sizePx, Bitmap.Config.RGB_565)
     }
 }
