@@ -7,6 +7,14 @@
 - Application ID：`dev.silksong.launcher`
 - 版本：`1.0.0`
 
+## GitHub 仓库简介（About）
+
+> 《丝之歌》Android 原生启动器（非模拟器）：用自备的 Steam/GOG 正版文件在手机上编译运行；中文界面，支持 Steam 登录、云存档、BepInEx 模组与存档导入导出。不含游戏本体。
+
+**一句话版本：** 用你自己的正版《丝之歌》，在 Android 上编译出原生版本，不再用模拟器。
+
+**建议 Topics：** `android`、`hollow-knight`、`silksong`、`unity`、`il2cpp`、`android-port`、`launcher`、`steam`、`cloud-save`、`bepinex`、`chinese`
+
 ## 和上游相比改了什么
 
 1. **界面**

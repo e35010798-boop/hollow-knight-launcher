@@ -1,4 +1,16 @@
-> **中文 Fork 说明：** 本仓库是基于 SilksongAndroid v2.5.0 的本地二次开发版本，新增了简体中文界面、Amethyst 风格暗色主题、存档 zip 导入导出，并把自动云同步默认开启。详细改动、使用与构建说明见 [FORK.md](FORK.md)。
+# 丝之歌启动器（Silksong Launcher）
+
+在 Android 上原生运行你自己拥有的《Hollow Knight: Silksong》，不需要模拟器。
+
+- 登录 Steam / GOG 下载游戏文件，或导入自己电脑上的 Linux 版游戏文件
+- 首次在手机上构建 ARM64 原生版本（约 20–30 分钟），之后直接启动
+- 中文界面；Steam Cloud / GOG 云存档自动同步；存档 zip 导入导出
+- 支持 BepInEx 5 模组（Beta）
+- 需要 Android 8+ / arm64，并自备正版游戏；APK 不含游戏本体、Unity 引擎或任何游戏资源
+
+本项目是基于 SilksongAndroid（MIT）的中文增强 Fork，界面风格参考 Slay the Amethyst。详细改动、使用与构建说明见 [FORK.md](FORK.md)。
+
+---
 
 # Silksong Android
 
