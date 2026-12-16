@@ -38,6 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -117,30 +119,56 @@ class LoginActivity : Activity() {
     private fun startQr() {
         stopAuth()
         LoginKeepAliveService.start(this)
-        imgQr.setImageBitmap(null)
-        btnQrRetry.visibility = View.GONE
-        progress.visibility = View.VISIBLE
-        status.text = getString(R.string.login_status_connecting)
-
-        val s = SteamSession()
-        session = s
 
         authJob = scope.launch {
-            try {
-                QrAuth.run(s, deviceName = DEVICE_NAME)
-                    .onEach { event -> handleQrEvent(event) }
-                    .catch { t ->
-                        if (t is CancellationException) throw t
-                        showQrError(t)
-                    }
-                    .collect { /* handled via onEach */ }
-            } finally {
-                s.close()
-                // Only if nothing has replaced it: a password sign-in tears
-                // this session down and installs its own, and it must not be
-                // cleared out from under itself by the job it just cancelled.
-                if (session === s) session = null
+            var finalError: Throwable? = null
+
+            for ((index, route) in SteamLoginRouter.routes.withIndex()) {
+                if (!isActive) return@launch
+
+                imgQr.setImageBitmap(null)
+                btnQrRetry.visibility = View.GONE
+                progress.visibility = View.VISIBLE
+                status.text = getString(R.string.login_status_connecting)
+
+                val s = SteamSession(SteamLoginRouter.configuration(route))
+                session = s
+                var error: Throwable? = null
+                var completed = false
+                try {
+                    QrAuth.run(s, deviceName = DEVICE_NAME)
+                        .onEach { event ->
+                            if (event is QrAuth.Event.Success) completed = true
+                            handleQrEvent(event)
+                        }
+                        .catch { t ->
+                            if (t is CancellationException) throw t
+                            error = t
+                        }
+                        .collect { /* handled via onEach */ }
+                } finally {
+                    s.close()
+                    // Only if nothing has replaced it: a password sign-in tears
+                    // this session down and installs its own, and it must not
+                    // be cleared out from under itself by the job it just
+                    // cancelled.
+                    if (session === s) session = null
+                }
+
+                if (completed) return@launch
+                val failure = error ?: RuntimeException("QR sign-in ended without completing")
+                finalError = failure
+
+                if (!SteamLoginRouter.isRetryable(failure)) break
+                if (index < SteamLoginRouter.routes.lastIndex) {
+                    LauncherLog.log(
+                        "QR login route ${route.label} failed (${failure.message}); trying next route"
+                    )
+                    delay(600)
+                }
             }
+
+            finalError?.let { showQrError(it) }
         }
     }
 
@@ -178,37 +206,61 @@ class LoginActivity : Activity() {
         hideKeyboard()
         stopAuth()
         LoginKeepAliveService.start(this)
-
-        // The QR belonged to the session just closed, so it can no longer be
-        // completed by scanning it.
-        imgQr.setImageBitmap(null)
-        btnQrRetry.visibility = View.GONE
-        rowGuard.visibility = View.GONE
-        progress.visibility = View.VISIBLE
-        status.text = getString(R.string.login_status_signing_in)
-
-        val s = SteamSession()
-        session = s
+        val preferGuardCode = chkGuardCode.isChecked
 
         authJob = scope.launch {
-            try {
-                CredentialsAuth.run(
-                    s,
-                    username,
-                    password,
-                    DEVICE_NAME,
-                    preferGuardCode = chkGuardCode.isChecked,
-                )
-                    .onEach { event -> handleCredentialsEvent(event) }
-                    .catch { t ->
-                        if (t is CancellationException) throw t
-                        showError(t)
-                    }
-                    .collect { /* handled via onEach */ }
-            } finally {
-                s.close()
-                if (session === s) session = null
+            var finalError: Throwable? = null
+
+            for ((index, route) in SteamLoginRouter.routes.withIndex()) {
+                if (!isActive) return@launch
+
+                submitCode = null
+                imgQr.setImageBitmap(null)
+                btnQrRetry.visibility = View.GONE
+                rowGuard.visibility = View.GONE
+                progress.visibility = View.VISIBLE
+                status.text = getString(R.string.login_status_signing_in)
+
+                val s = SteamSession(SteamLoginRouter.configuration(route))
+                session = s
+                var error: Throwable? = null
+                var completed = false
+                try {
+                    CredentialsAuth.run(
+                        s,
+                        username,
+                        password,
+                        DEVICE_NAME,
+                        preferGuardCode = preferGuardCode,
+                    )
+                        .onEach { event ->
+                            if (event is CredentialsAuth.Event.Success) completed = true
+                            handleCredentialsEvent(event)
+                        }
+                        .catch { t ->
+                            if (t is CancellationException) throw t
+                            error = t
+                        }
+                        .collect { /* handled via onEach */ }
+                } finally {
+                    s.close()
+                    if (session === s) session = null
+                }
+
+                if (completed) return@launch
+                val failure = error ?: RuntimeException("Login ended without completing")
+                finalError = failure
+
+                if (!SteamLoginRouter.isRetryable(failure)) break
+                if (index < SteamLoginRouter.routes.lastIndex) {
+                    LauncherLog.log(
+                        "Login route ${route.label} failed (${failure.message}); trying next route"
+                    )
+                    delay(600)
+                }
             }
+
+            finalError?.let { showError(it) }
         }
     }
 
@@ -284,11 +336,11 @@ class LoginActivity : Activity() {
         progress.visibility = View.GONE
         rowGuard.visibility = View.GONE
         btnQrRetry.visibility = View.GONE
-        status.text = if (isNetworkFailure(t)) {
+        status.text = if (SteamLoginRouter.isNetworkFailure(t)) {
             getString(R.string.login_network_error)
-        } else if (isInvalidCredentials(t)) {
+        } else if (SteamLoginRouter.isInvalidCredentials(t)) {
             getString(R.string.login_error_invalid_credentials)
-        } else if (isRateLimited(t)) {
+        } else if (SteamLoginRouter.isRateLimited(t)) {
             getString(R.string.login_error_rate_limit)
         } else {
             getString(R.string.login_status_error, t.message ?: t.javaClass.simpleName)
@@ -304,59 +356,11 @@ class LoginActivity : Activity() {
         rowGuard.visibility = View.GONE
         imgQr.setImageBitmap(null)
         btnQrRetry.visibility = View.VISIBLE
-        status.text = if (isNetworkFailure(t)) {
+        status.text = if (SteamLoginRouter.isNetworkFailure(t)) {
             getString(R.string.login_network_error)
         } else {
             getString(R.string.login_qr_error, t.message ?: t.javaClass.simpleName)
         }
-    }
-
-    /** Steam deliberately reports a bad username and a bad password the same way. */
-    private fun isInvalidCredentials(t: Throwable): Boolean {
-        var current: Throwable? = t
-        while (current != null) {
-            val message = current.message?.lowercase().orEmpty()
-            if (message.contains("invalidpassword") ||
-                message.contains("invalid password") ||
-                message.contains("accountnotfound") ||
-                message.contains("account not found") ||
-                message.contains("invalid username")
-            ) return true
-            current = current.cause
-        }
-        return false
-    }
-
-    private fun isRateLimited(t: Throwable): Boolean {
-        var current: Throwable? = t
-        while (current != null) {
-            val message = current.message?.lowercase().orEmpty()
-            if (message.contains("ratelimit") ||
-                message.contains("rate limit") ||
-                message.contains("too many")
-            ) return true
-            current = current.cause
-        }
-        return false
-    }
-
-    /** JavaSteam surfaces socket/TLS failures as generic runtime messages. */
-    private fun isNetworkFailure(t: Throwable): Boolean {
-        var current: Throwable? = t
-        while (current != null) {
-            val message = current.message?.lowercase().orEmpty()
-            if (message.contains("disconnected before connect") ||
-                message.contains("timeout waiting for connectedcallback") ||
-                message.contains("connection reset") ||
-                message.contains("connection refused") ||
-                message.contains("failed to connect") ||
-                message.contains("unable to resolve host") ||
-                message.contains("broken pipe") ||
-                message.contains("timeout")
-            ) return true
-            current = current.cause
-        }
-        return false
     }
 
     /** Cancels whichever flow is running and releases anything waiting on it. */

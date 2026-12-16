@@ -31,6 +31,7 @@ import `in`.dragonbra.javasteam.steam.handlers.steamuser.SteamUser
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.LoggedOnCallback
 import `in`.dragonbra.javasteam.steam.steamclient.SteamClient
 import `in`.dragonbra.javasteam.steam.steamclient.callbackmgr.CallbackManager
+import `in`.dragonbra.javasteam.steam.steamclient.configuration.SteamConfiguration
 import `in`.dragonbra.javasteam.steam.steamclient.callbackmgr.CallbackMsg
 import `in`.dragonbra.javasteam.steam.steamclient.callbacks.ConnectedCallback
 import `in`.dragonbra.javasteam.steam.steamclient.callbacks.DisconnectedCallback
@@ -41,7 +42,9 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-class SteamSession : Closeable {
+class SteamSession(
+    configuration: SteamConfiguration = SteamConfiguration.createDefault(),
+) : Closeable {
     init {
         // Belt and braces: the Application does this at startup, but this
         // class is the gate to everything that needs it, and getting it wrong
@@ -49,7 +52,7 @@ class SteamSession : Closeable {
         SteamCrypto.install()
     }
 
-    private val client = SteamClient()
+    private val client = SteamClient(configuration)
     private val callbacks = CallbackManager(client)
     private val pumpRunning = AtomicBoolean(true)
 
