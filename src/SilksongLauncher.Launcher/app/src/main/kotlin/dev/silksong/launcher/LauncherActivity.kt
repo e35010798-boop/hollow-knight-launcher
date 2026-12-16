@@ -10,6 +10,7 @@ package dev.silksong.launcher
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -18,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,7 +27,19 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.BufferedInputStream
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 class LauncherActivity : Activity() {
 
@@ -40,6 +54,13 @@ class LauncherActivity : Activity() {
 
         private const val REQ_LOGIN = 1
         private const val REQ_GOG_LOGIN = 2
+        private const val REQ_EXPORT_SAVES = 3
+        private const val REQ_IMPORT_SAVES = 4
+
+        private const val SAVE_TEMP_SUFFIX = ".dat.new"
+        private const val SAVE_PROBE = ".silksong-save-probe"
+        private const val MAX_IMPORT_FILES = 2000
+        private const val MAX_IMPORT_BYTES = 512L * 1024L * 1024L
     }
 
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -57,6 +78,8 @@ class LauncherActivity : Activity() {
     private lateinit var btnMods: Button
     private lateinit var btnSettings: Button
     private lateinit var btnLogs: Button
+    private lateinit var btnExport: Button
+    private lateinit var btnImport: Button
     private lateinit var btnLaunch: Button
 
     /**
@@ -106,6 +129,8 @@ class LauncherActivity : Activity() {
         btnMods = findViewById(R.id.btn_mods)
         btnSettings = findViewById(R.id.btn_settings)
         btnLogs = findViewById(R.id.btn_logs)
+        btnExport = findViewById(R.id.btn_export)
+        btnImport = findViewById(R.id.btn_import)
         btnLaunch = findViewById(R.id.btn_launch)
         logScroll = findViewById(R.id.log_scroll)
         txtLog = findViewById(R.id.txt_log)
@@ -138,6 +163,8 @@ class LauncherActivity : Activity() {
         btnLogs.setOnClickListener {
             startActivity(Intent(this, LogActivity::class.java))
         }
+        btnExport.setOnClickListener { onExportClicked() }
+        btnImport.setOnClickListener { onImportClicked() }
         btnLaunch.setOnClickListener { onLaunchClicked() }
 
         showLaunchPanel()
@@ -222,6 +249,26 @@ class LauncherActivity : Activity() {
     @Deprecated("Use the Activity Result APIs — fine for Phase 1 scaffolding")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_EXPORT_SAVES) {
+            if (resultCode == RESULT_OK) {
+                val uri = data?.data
+                if (uri != null) exportSavesTo(uri)
+                else LauncherLog.log("Save export: no destination selected")
+            } else {
+                LauncherLog.log("Save export cancelled")
+            }
+            return
+        }
+        if (requestCode == REQ_IMPORT_SAVES) {
+            if (resultCode == RESULT_OK) {
+                val uri = data?.data
+                if (uri != null) confirmImportSaves(uri)
+                else LauncherLog.log("Save import: no file selected")
+            } else {
+                LauncherLog.log("Save import cancelled")
+            }
+            return
+        }
         if (requestCode == REQ_GOG_LOGIN) {
             onGogLogin(resultCode, data)
             return
@@ -267,15 +314,13 @@ class LauncherActivity : Activity() {
     private fun refreshLoginUi() {
         val a = account
         if (a == null) {
-            txtLoginStatus.text = ""
+            txtLoginStatus.text = getString(R.string.home_signed_out)
             btnLogin.text = getString(R.string.action_sign_in)
             btnPull.isEnabled = false
             btnPush.isEnabled = false
         } else {
-            // The button names the service only. The Steam account name the
-            // line above has always shown stays there; GOG's sign-in carries
-            // no name to show.
-            txtLoginStatus.text = (a as? CloudAccount.Steam)?.let { "Signed in as ${it.credentials.accountName}" }.orEmpty()
+            val displayName = (a as? CloudAccount.Steam)?.credentials?.accountName ?: a.label
+            txtLoginStatus.text = getString(R.string.home_signed_in_as, displayName)
             btnLogin.text = getString(R.string.action_signed_into, a.label)
             btnPull.isEnabled = cloudJob?.isActive != true
             btnPush.isEnabled = cloudJob?.isActive != true
@@ -416,6 +461,203 @@ class LauncherActivity : Activity() {
         }
     }
 
+    // ── Local save backup: export / import ─────────────────────────────
+
+    private fun onExportClicked() {
+        val files = saveFiles()
+        if (files.isEmpty()) {
+            Toast.makeText(this, R.string.save_export_empty, Toast.LENGTH_LONG).show()
+            return
+        }
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+            putExtra(Intent.EXTRA_TITLE, "SilksongSaves-$stamp.zip")
+        }
+        startActivityForResult(intent, REQ_EXPORT_SAVES)
+    }
+
+    private fun onImportClicked() {
+        if (cloudJob?.isActive == true) {
+            Toast.makeText(this, R.string.save_cloud_busy, Toast.LENGTH_LONG).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+        }
+        startActivityForResult(intent, REQ_IMPORT_SAVES)
+    }
+
+    private fun exportSavesTo(uri: Uri) {
+        val files = saveFiles()
+        if (files.isEmpty()) {
+            Toast.makeText(this, R.string.save_export_empty, Toast.LENGTH_LONG).show()
+            return
+        }
+        uiScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val out = contentResolver.openOutputStream(uri)
+                        ?: throw IOException("无法打开输出文件")
+                    out.use { writeSaveZip(it, files) }
+                }
+                Toast.makeText(this@LauncherActivity, R.string.save_export_success, Toast.LENGTH_SHORT).show()
+                LauncherLog.log("Save export: wrote ${files.size} file(s) to $uri")
+            } catch (t: Throwable) {
+                showTransferError(R.string.save_export_failed, t)
+            }
+        }
+    }
+
+    private fun confirmImportSaves(uri: Uri) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.save_import_confirm_title)
+            .setMessage(R.string.save_import_confirm_message)
+            .setPositiveButton(R.string.save_import_confirm_ok) { _, _ -> importSavesFrom(uri) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun importSavesFrom(uri: Uri) {
+        if (cloudJob?.isActive == true) {
+            Toast.makeText(this, R.string.save_cloud_busy, Toast.LENGTH_LONG).show()
+            return
+        }
+        uiScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { importSaves(uri) }
+            }
+            result.onSuccess { count ->
+                Toast.makeText(
+                    this@LauncherActivity,
+                    getString(R.string.save_import_success, count),
+                    Toast.LENGTH_LONG,
+                ).show()
+                LauncherLog.log("Save import: restored $count file(s) from $uri")
+            }.onFailure { t ->
+                if (t is NoSaveFilesException) {
+                    Toast.makeText(this@LauncherActivity, R.string.save_import_empty, Toast.LENGTH_LONG).show()
+                    LauncherLog.log("Save import: no save files in the archive")
+                } else {
+                    showTransferError(R.string.save_import_failed, t)
+                }
+            }
+        }
+    }
+
+    private class NoSaveFilesException : IOException("压缩包里没有存档文件")
+
+    private fun saveFiles(): List<File> = saveFiles(SaveDir.of(this))
+
+    private fun saveFiles(dir: File): List<File> =
+        dir.listFiles()
+            ?.filter { it.isFile && it.name != SAVE_PROBE && !it.name.endsWith(SAVE_TEMP_SUFFIX) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+
+    private fun writeSaveZip(out: OutputStream, files: List<File>) {
+        ZipOutputStream(out).use { zip ->
+            for (file in files) {
+                zip.putNextEntry(ZipEntry(file.name))
+                FileInputStream(file).use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+    }
+
+    /** Extracts flat entries from a zip. Returns the number of files written. */
+    private fun extractSaveZip(input: InputStream, target: File): Int {
+        var count = 0
+        var total = 0L
+        ZipInputStream(BufferedInputStream(input)).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.isDirectory) continue
+                val name = entry.name
+                if (!isSafeSaveName(name)) throw IOException("压缩包包含不安全的文件名：$name")
+                val out = File(target, name)
+                FileOutputStream(out).use { fos ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = zip.read(buf)
+                        if (n < 0) break
+                        fos.write(buf, 0, n)
+                        total += n
+                        if (total > MAX_IMPORT_BYTES) throw IOException("压缩包过大，已拒绝导入")
+                    }
+                }
+                count++
+                if (count > MAX_IMPORT_FILES) throw IOException("压缩包文件数量过多")
+            }
+        }
+        return count
+    }
+
+    private fun isSafeSaveName(name: String): Boolean =
+        name.isNotEmpty() &&
+            name != "." && name != ".." &&
+            !name.contains('/') && !name.contains('\\') &&
+            name != SAVE_PROBE &&
+            !name.endsWith(SAVE_TEMP_SUFFIX)
+
+    private fun timestamp(): String =
+        SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+
+    private fun backupSaves(dir: File, backupDir: File): File {
+        backupDir.mkdirs()
+        val backup = File(backupDir, "silksong-saves-${timestamp()}.zip")
+        FileOutputStream(backup).use { writeSaveZip(it, saveFiles(dir)) }
+        return backup
+    }
+
+    private fun importSaves(uri: Uri): Int {
+        val dir = SaveDir.of(this)
+        dir.mkdirs()
+        val tmp = File(cacheDir, "save-import-${System.nanoTime()}")
+        if (!tmp.mkdirs()) throw IOException("无法创建临时目录")
+        try {
+            val input = contentResolver.openInputStream(uri)
+                ?: throw IOException("无法读取所选文件")
+            input.use { extractSaveZip(it, tmp) }
+            val imported = tmp.listFiles()?.filter { it.isFile }.orEmpty()
+            if (imported.isEmpty() || imported.none { it.name.endsWith(".dat") }) {
+                throw NoSaveFilesException()
+            }
+            val backup = backupSaves(dir, File(filesDir, "save-backups"))
+            try {
+                dir.listFiles()?.filter { it.isFile }?.forEach { it.delete() }
+                for (file in imported) {
+                    file.copyTo(File(dir, file.name), overwrite = true)
+                }
+            } catch (t: Throwable) {
+                // Restore what we had, so a failed import cannot cost the
+                // player their saves.
+                try {
+                    dir.listFiles()?.filter { it.isFile }?.forEach { it.delete() }
+                    FileInputStream(backup).use { extractSaveZip(it, dir) }
+                } catch (restoreError: Throwable) {
+                    LauncherLog.log("Save import: restoring the automatic backup failed", restoreError)
+                }
+                throw t
+            }
+            LauncherLog.log("Save import: backup at ${backup.absolutePath}")
+            return imported.size
+        } finally {
+            runCatching { tmp.deleteRecursively() }
+        }
+    }
+
+    private fun showTransferError(messageRes: Int, t: Throwable) {
+        LauncherLog.log("Save transfer failed", t)
+        Toast.makeText(
+            this,
+            getString(messageRes, t.message ?: t.javaClass.simpleName),
+            Toast.LENGTH_LONG,
+        ).show()
+    }
+
     /**
      * When a cloud operation failed because the sign-in itself is gone --
      * Steam or GOG no longer takes the saved token -- says so, and signs out.
@@ -466,21 +708,21 @@ class LauncherActivity : Activity() {
             if (cont.isActive) cont.resumeWith(Result.success(choice))
         }
         val count = conflictFiles.size
+        val side = if (newerSide == "local") "本机" else "云端"
         val msg = buildString {
-            append("Your device and the cloud have both changed since the last sync ")
-            append("(the $newerSide copy is newer).\n\n")
-            append("Conflicting file(s):\n")
+            append("本机与云端的存档在最近一次同步后都发生了变化（$side 一侧较新）。\n\n")
+            append("冲突文件：\n")
             for (name in conflictFiles.take(8)) append("• ").append(name).append('\n')
-            if (count > 8) append("…and ").append(count - 8).append(" more\n")
-            append("\nKeep local: upload this device's saves, replacing the cloud copy.\n")
-            append("Keep remote: download the cloud saves, replacing this device's copy.")
+            if (count > 8) append("…以及另外 ").append(count - 8).append(" 个文件\n")
+            append("\n保留本地：上传本机存档并覆盖云端。\n")
+            append("保留云端：下载云端存档并覆盖本机。")
         }
         android.app.AlertDialog.Builder(this@LauncherActivity)
-            .setTitle("Save conflict")
+            .setTitle("存档冲突")
             .setMessage(msg)
-            .setPositiveButton("Keep local") { _, _ -> finish(ConflictChoice.KEEP_LOCAL) }
-            .setNegativeButton("Keep remote") { _, _ -> finish(ConflictChoice.KEEP_REMOTE) }
-            .setNeutralButton("Cancel") { _, _ -> finish(ConflictChoice.CANCEL) }
+            .setPositiveButton("保留本地") { _, _ -> finish(ConflictChoice.KEEP_LOCAL) }
+            .setNegativeButton("保留云端") { _, _ -> finish(ConflictChoice.KEEP_REMOTE) }
+            .setNeutralButton("取消") { _, _ -> finish(ConflictChoice.CANCEL) }
             .setOnCancelListener { finish(ConflictChoice.CANCEL) }
             .show()
     }
@@ -556,6 +798,8 @@ class LauncherActivity : Activity() {
         }
         btnPull.isEnabled = false
         btnPush.isEnabled = false
+        btnExport.isEnabled = false
+        btnImport.isEnabled = false
         btnLaunch.isEnabled = false
         spinner?.visibility = View.VISIBLE
         if (busyLabel != 0) button?.text = getString(busyLabel)
@@ -568,6 +812,8 @@ class LauncherActivity : Activity() {
                 // was changed, and correct if a future caller changes both.
                 btnPull.text = getString(R.string.action_pull_saves)
                 btnPush.text = getString(R.string.action_push_saves)
+                btnExport.isEnabled = true
+                btnImport.isEnabled = true
                 btnLaunch.isEnabled = true
                 if (account != null) {
                     btnPull.isEnabled = true
@@ -621,24 +867,22 @@ class LauncherActivity : Activity() {
     private fun askAboutMods() {
         val mods = Mods.dir(this)
         val found = try { Mods.all(mods).size } catch (t: Throwable) { 0 }
-        val what = if (found == 1) "A mod has" else "Mods have"
         android.app.AlertDialog.Builder(this)
-            .setTitle("New mods detected")
+            .setTitle("检测到模组变化")
             .setMessage(
-                "$what been added, replaced or removed since the game was last built.\n\n" +
-                    "Mods are compiled into the game, so applying the change means rebuilding. " +
-                    "That takes several minutes — less than the first build, because only what " +
-                    "actually changed is compiled again.\n\n" +
-                    "Rebuild now, or play the build you already have?",
+                "自上次构建游戏以来，模组文件夹里有内容被添加、替换或删除。\n\n" +
+                    "模组会被编译进游戏，所以应用这些变化需要重新构建。重建需要几分钟，" +
+                    "比首次构建短，因为只会重新编译真正有变化的部分。\n\n" +
+                    "现在重建，还是先玩现有版本？",
             )
-            .setPositiveButton("Rebuild") { _, _ ->
+            .setPositiveButton("重新构建") { _, _ ->
                 startActivity(
                     Intent(this, SetupActivity::class.java)
                         .putExtra(SetupActivity.EXTRA_REBUILD, true),
                 )
                 finish()
             }
-            .setNegativeButton("Play anyway") { _, _ -> continueLaunch() }
+            .setNegativeButton("仍然游玩") { _, _ -> continueLaunch() }
             .setCancelable(true)
             .show()
     }
@@ -753,18 +997,16 @@ class LauncherActivity : Activity() {
         // not have. Said here, where the rebuild is agreed to.
         val copying = DepotLocation.resolve(this)?.let { DepotCopy.isNeeded(this, it) } == true
         android.app.AlertDialog.Builder(this)
-            .setTitle("The game needs rebuilding")
+            .setTitle("需要重新构建游戏")
             .setMessage(
-                "A previous build did not finish, or the installed game needs updating for this app.\n\n" +
-                    "Resume the build before playing. Completed conversion and compilation work " +
-                    "will be reused, and your game files and saves are kept." +
+                "上一次构建没有完成，或者已安装的游戏需要随本应用更新。\n\n" +
+                    "继续构建后才能游玩。已经完成的转换和编译工作会被复用，游戏文件和存档都会保留。" +
                     if (copying) {
-                        "\n\nThis rebuild also copies the game's files into the app, which needs " +
-                            "about 8 GB of free space. The folder you chose is not changed, and " +
-                            "afterwards you can delete it."
+                        "\n\n本次重建还会把游戏文件复制进应用内，需要约 8 GB 可用空间。" +
+                            "原来选择的文件夹不会改动，复制完成后可以删除它。"
                     } else "",
             )
-            .setPositiveButton("Resume build") { _, _ ->
+            .setPositiveButton("继续构建") { _, _ ->
                 startActivity(
                     Intent(this, SetupActivity::class.java)
                         .putExtra(SetupActivity.EXTRA_REBUILD, true),
@@ -775,14 +1017,14 @@ class LauncherActivity : Activity() {
             // starts the port at once and that screen hides its own button
             // while one runs. An app update is what usually brings this
             // prompt up, and new game files often arrive at the same time.
-            .setNeutralButton("Change game files") { _, _ ->
+            .setNeutralButton("更改游戏文件") { _, _ ->
                 startActivity(
                     Intent(this, SetupActivity::class.java)
                         .putExtra(SetupActivity.EXTRA_CHOOSE_SOURCE, true),
                 )
                 finish()
             }
-            .setNegativeButton("Not now", null)
+            .setNegativeButton("暂不", null)
             .show()
         return false
     }
@@ -800,7 +1042,7 @@ class LauncherActivity : Activity() {
             // Once per visit to this screen. Dexing the same jar a third time
             // will not help, and a repair allowed to retry itself is a loop
             // waiting for a reason to happen.
-            playerClassesBroken("The player classes could not be made loadable.")
+            playerClassesBroken("无法重新生成游戏运行所需的 Java 类。")
             return
         }
         repairAttempted = true
@@ -832,21 +1074,20 @@ class LauncherActivity : Activity() {
      */
     private fun playerClassesBroken(problem: String) {
         android.app.AlertDialog.Builder(this)
-            .setTitle("The game cannot be started")
+            .setTitle("无法启动游戏")
             .setMessage(
                 "$problem\n\n" +
-                    "The engine's Java classes are built on this device, and the game " +
-                    "cannot open without them. Resetting the build will make them again. " +
-                    "The game's files and your saves are not affected.",
+                    "引擎的 Java 类是在本机生成的，没有它们游戏无法打开。重置构建会重新生成它们。" +
+                    "游戏文件和你的存档不受影响。",
             )
-            .setPositiveButton("Reset the build") { _, _ ->
+            .setPositiveButton("重置构建") { _, _ ->
                 startActivity(
                     Intent(this, SetupActivity::class.java)
                         .putExtra(SetupActivity.EXTRA_RESET, true),
                 )
                 finish()
             }
-            .setNegativeButton("Not now", null)
+            .setNegativeButton("暂不", null)
             .show()
     }
 
@@ -866,19 +1107,17 @@ class LauncherActivity : Activity() {
      */
     private fun missingGameFiles() {
         android.app.AlertDialog.Builder(this)
-            .setTitle("The game's files are missing")
+            .setTitle("游戏文件缺失")
             .setMessage(
-                "Silksong reads its content from the game's files every time it starts, and " +
-                    "they are no longer on this device, so the game cannot start.\n\n" +
-                    "Download them from Steam again, or choose a folder with them. The tools " +
-                    "and the engine are still here, so this will not take as long as the " +
-                    "first time.",
+                "丝之歌每次启动都会从游戏文件中读取内容，而这些文件已经不在本机上，所以游戏无法启动。\n\n" +
+                    "请重新从 Steam 下载游戏文件，或选择一个包含这些文件的文件夹。工具和引擎仍然保留，" +
+                    "所以不会像第一次那样久。",
             )
-            .setPositiveButton("Find the files") { _, _ ->
+            .setPositiveButton("选择游戏文件") { _, _ ->
                 startActivity(Intent(this, SetupActivity::class.java))
                 finish()
             }
-            .setNegativeButton("Not now", null)
+            .setNegativeButton("暂不", null)
             .show()
     }
 }

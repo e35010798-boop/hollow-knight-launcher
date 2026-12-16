@@ -87,7 +87,7 @@ class SetupActivity : Activity() {
         const val EXTRA_RESET = "dev.silksong.launcher.extra.RESET"
 
         /**
-         * "Change game files", from the launcher's rebuild prompt.
+         * "更改游戏文件", from the launcher's rebuild prompt.
          *
          * That prompt is what an app update leads to, and its other button
          * starts the port at once -- which hides this screen's own "Change
@@ -125,7 +125,7 @@ class SetupActivity : Activity() {
     private lateinit var changeFolder: Button
     private lateinit var tertiary: Button
 
-    /** The secondary button is "Sign in to GOG" (the first screen), set by [refresh]. */
+    /** The secondary button is "登录 GOG" (the first screen), set by [refresh]. */
     private var secondaryIsGog = false
     private var busy = false
     // Opened from the app icon, and not yet forwarded on. Cleared at the first
@@ -335,15 +335,15 @@ class SetupActivity : Activity() {
     private fun buildUi(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0D0A0B"))
+            setBackgroundColor(Color.parseColor("#15121A"))
             setPadding(dp(28), dp(28), dp(28), dp(28))
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        header = text("Silksong Android", 30f, Color.WHITE, bold = true)
+        header = text("丝之歌启动器", 30f, Color.WHITE, bold = true)
         root.addView(header)
         // "Step 2 of 3" -- present only while something is running.
-        stepLabel = text("", 12f, Color.parseColor("#7D3341"), bold = true).apply {
+        stepLabel = text("", 12f, Color.parseColor("#E7B1B6"), bold = true).apply {
             setPadding(0, dp(16), 0, 0)
             visibility = View.GONE
         }
@@ -352,7 +352,7 @@ class SetupActivity : Activity() {
             setPadding(0, dp(18), 0, dp(6))
         }
         root.addView(status)
-        detail = text("", 13f, Color.parseColor("#B5A9AC")).apply {
+        detail = text("", 13f, Color.parseColor("#C4B8CA")).apply {
             setPadding(0, 0, 0, dp(18))
             setLineSpacing(dp(4).toFloat(), 1f)
         }
@@ -374,22 +374,22 @@ class SetupActivity : Activity() {
         // is the red one, and there is never more than one of those on screen.
         primary = Button(this).apply {
             setOnClickListener { onPrimary() }
-            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#7D3341"))
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#B24A57"))
             setTextColor(Color.WHITE)
             setPadding(paddingLeft, dp(16), paddingRight, dp(16))
         }
         secondary = Button(this).apply {
             setOnClickListener { onSecondary() }
-            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#B4AEB2"))
-            setTextColor(Color.parseColor("#0D0A0B"))
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#2D2735"))
+            setTextColor(Color.parseColor("#F2EAF2"))
             setPadding(paddingLeft, dp(16), paddingRight, dp(16))
         }
-        // Only on the first screen: "Supply manually", beside the two sign-ins.
+        // Only on the first screen: "手动提供文件", beside the two sign-ins.
         tertiary = Button(this).apply {
-            text = "Supply manually"
+            text = "手动提供文件"
             setOnClickListener { chooseManually() }
-            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#B4AEB2"))
-            setTextColor(Color.parseColor("#0D0A0B"))
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#2D2735"))
+            setTextColor(Color.parseColor("#F2EAF2"))
             setPadding(paddingLeft, dp(16), paddingRight, dp(16))
             visibility = View.GONE
         }
@@ -413,15 +413,15 @@ class SetupActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
         }
-        resetBuild = quietButton("Reset build") { confirmClearBuild() }
-        changeFolder = quietButton("Change game files") { chooseSource() }
+        resetBuild = quietButton("重置构建") { confirmClearBuild() }
+        changeFolder = quietButton("更改游戏文件") { chooseSource() }
         quiet.addView(changeFolder)
         quiet.addView(resetBuild)
-        quiet.addView(quietButton("View logs") {
+        quiet.addView(quietButton("查看日志") {
             try {
                 startActivity(Intent(this@SetupActivity, LogActivity::class.java))
             } catch (t: Throwable) {
-                say("Could not open the logs: ${t.message}")
+                say("无法打开日志：${t.message}")
             }
         })
         root.addView(quiet, LinearLayout.LayoutParams(
@@ -432,7 +432,7 @@ class SetupActivity : Activity() {
         // centred as before.
         return ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(Color.parseColor("#0D0A0B"))
+            setBackgroundColor(Color.parseColor("#15121A"))
             addView(root, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
@@ -443,7 +443,7 @@ class SetupActivity : Activity() {
         text = label
         setOnClickListener { onClick() }
         backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
-        setTextColor(Color.parseColor("#7A6E71"))
+        setTextColor(Color.parseColor("#9C90A6"))
         textSize = 13f
         setPadding(0, dp(10), 0, 0)
     }
@@ -455,7 +455,7 @@ class SetupActivity : Activity() {
      * game is administered -- the launcher is, and its settings screen already
      * carries the reset; onResume forwards there the moment a build is found,
      * so the built state here lasts only for the moment after a port finishes.
-     * Offering "reset the build" beside "Play" at exactly that moment invites
+     * Offering "reset the build" beside "开始游戏" at exactly that moment invites
      * undoing the half hour that just ran.
      *
      * Changing the folder is not needed there either, and that is by
@@ -505,22 +505,21 @@ class SetupActivity : Activity() {
             // build is real and playable, it simply is not the one the mods
             // folder now describes.
             built && modsPending() -> {
-                status.text = message ?: "Mods waiting to be built in"
+                status.text = message ?: "模组等待重新构建"
                 detail.text =
-                    "The mods folder has changed since the game was last built. Mods are " +
-                    "compiled into the game rather than loaded by it, so the change is not " +
-                    "in there yet.\n\n" +
-                    "Rebuilding takes several minutes rather than the half hour the first " +
-                    "build took: only what actually changed is done again."
-                primary.text = "Rebuild"
+                    "模组文件夹自上次构建游戏后发生了变化。模组会被编译进游戏，" +
+                    "而不是在运行时加载，所以这些变化目前还不在游戏中。\n\n" +
+                    "重新构建只需要几分钟，而不是首次构建的半个小时：" +
+                    "只有真正有变化的部分会被重新处理。"
+                primary.text = "重新构建"
                 primary.visibility = View.VISIBLE
-                secondary.text = "Play anyway"
+                secondary.text = "仍然游玩"
                 secondary.visibility = View.VISIBLE
             }
             built -> {
-                status.text = message ?: "Ready to play."
+                status.text = message ?: "已准备就绪。"
                 detail.text = ""
-                primary.text = "Play"
+                primary.text = "开始游戏"
                 primary.visibility = View.VISIBLE
                 secondary.visibility = View.GONE
             }
@@ -528,11 +527,10 @@ class SetupActivity : Activity() {
             // and the rest is still only in the folder it was copied from, and only
             // finishing the copy puts it together.
             copyPending -> {
-                status.text = message ?: "Copying the game into the app did not finish"
-                detail.text = "Some of the game's files have been copied into the app and the rest have " +
-                    "not yet. Continuing picks up where it stopped.\n\n" +
-                    "Leave that folder where it is until this has finished."
-                primary.text = "Continue"
+                status.text = message ?: "把游戏复制进应用的操作未完成"
+                detail.text = "部分游戏文件已经复制进应用，其余文件尚未复制。继续后会从上次中断处接着复制。\n\n" +
+                    "在完成前请不要移动或删除原来的文件夹。"
+                primary.text = "继续"
                 primary.visibility = View.VISIBLE
                 secondary.visibility = View.GONE
             }
@@ -540,43 +538,39 @@ class SetupActivity : Activity() {
             // the installer is a single file in Downloads, and moving or
             // re-downloading it is the likeliest reason the unpack cannot go on.
             unpackPending -> {
-                status.text = message ?: "Unpacking the GOG installer did not finish"
-                detail.text = "Some of the game's files have been unpacked into the app and the rest " +
-                    "have not yet. Continuing picks up where it stopped.\n\n" +
-                    "Leave the installer where it is until this has finished. If it has moved, " +
-                    "choose it again."
-                primary.text = "Continue"
+                status.text = message ?: "解包 GOG 安装程序的操作未完成"
+                detail.text = "部分游戏文件已经解包进应用，其余文件尚未完成。继续后会从上次中断处接着解包。\n\n" +
+                    "在完成前请不要移动安装程序；如果它已经被移动，请重新选择。"
+                primary.text = "继续"
                 primary.visibility = View.VISIBLE
-                secondary.text = "Choose installer"
+                secondary.text = "选择安装程序"
                 secondary.visibility = View.VISIBLE
             }
             // Signed in to GOG and the library checked: this is what the next
             // port does, whatever copy of the game is already here.
             readyToPortGog -> {
-                status.text = message ?: "Ready to port Silksong"
+                status.text = message ?: "可以开始移植丝之歌"
                 detail.text = portingDetail(
-                    "First the game's Linux installer is downloaded from your GOG library " +
-                        "(about 2.5 GB) and unpacked into the app. That needs about 11 GB of free " +
-                        "space while it runs, and 8.5 GB once it is done.\n\n",
+                    "首先会从你的 GOG 游戏库下载游戏的 Linux 安装程序（约 2.5 GB），并解包进应用。" +
+                        "过程中需要约 11 GB 可用空间，完成后占用约 8.5 GB。\n\n",
                 )
-                primary.text = "Start porting"
+                primary.text = "开始移植"
                 primary.visibility = View.VISIBLE
                 secondary.visibility = View.GONE
             }
             // Ahead of any copy of the game already found: picking an installer
             // is choosing it over that one.
             installerChosen -> {
-                status.text = message ?: "Ready to port Silksong"
+                status.text = message ?: "可以开始移植丝之歌"
                 detail.text = portingDetail(
-                    "First the game's files are unpacked from the GOG installer you chose into the " +
-                        "app, which needs about 8.5 GB of free space. The installer is not changed, " +
-                        "and once porting is done the app no longer needs it.\n\n",
+                    "首先会把所选 GOG 安装程序中的游戏文件解包进应用，需要约 8.5 GB 可用空间。" +
+                        "安装程序不会被改动，移植完成后应用也不再需要它。\n\n",
                 )
-                primary.text = "Start porting"
+                primary.text = "开始移植"
                 primary.visibility = View.VISIBLE
                 // The way back: without it, an installer that has since been
                 // deleted would leave this the only screen, and Steam out of reach.
-                secondary.text = "Forget installer"
+                secondary.text = "忘记安装程序"
                 secondary.visibility = View.VISIBLE
             }
             // Ahead of "ready to port", and ahead of a Steam download that
@@ -585,70 +579,65 @@ class SetupActivity : Activity() {
             foreign != null -> {
                 val (where, build) = foreign
                 noteWrongBuild(where, build)
-                status.text = "That is the ${build.label} version of Silksong"
-                detail.text = "Found in\n${where.absolutePath}\n\n" +
-                    "This port is built from the Linux version, depot " +
-                    "${DepotFetcher.DEPOT_ID}. Install Silksong for Linux in Steam, or " +
-                    "download that depot with DepotDownloader, then point this at it. " +
-                    "GOG's Linux installer (.sh) works too."
+                status.text = "这是丝之歌的 ${build.label} 版本"
+                detail.text = "找到的位置：\n${where.absolutePath}\n\n" +
+                    "本次移植基于 Linux 版本，depot 为 ${DepotFetcher.DEPOT_ID}。" +
+                    "请在 Steam 中安装 Linux 版 Silksong，或使用 DepotDownloader 下载该 depot，" +
+                    "然后在这里选择它。GOG 的 Linux 安装程序（.sh）也可以。"
                 primary.visibility = View.GONE
-                secondary.text = "More options"
+                secondary.text = "更多方式"
                 secondary.visibility = View.VISIBLE
             }
             !readyToPort && !haveGame && downloadInterrupted() -> {
-                status.text = message ?: "The download did not finish"
-                detail.text = "The download from Steam stopped part of the way through, so " +
-                    "some of the game's files are still missing.\n\n" +
-                    "Downloading again picks up where it stopped rather than starting over."
-                primary.text = if (signedIn()) "Download from Steam" else "Sign in to Steam"
+                status.text = message ?: "下载未完成"
+                detail.text = "从 Steam 下载时中途停止了，所以游戏文件还不完整。\n\n" +
+                    "再次下载会从上次中断处继续，不会从头开始。"
+                primary.text = if (signedIn()) "从 Steam 下载" else "登录 Steam"
                 primary.visibility = View.VISIBLE
-                secondary.text = "More options"
+                secondary.text = "更多方式"
                 secondary.visibility = View.VISIBLE
             }
             !readyToPort && !haveGame && gogPartial -> {
-                status.text = message ?: "The download from GOG did not finish"
-                detail.text = "The game's installer was being downloaded from GOG and stopped part " +
-                    "of the way through.\n\n" +
-                    "Downloading again picks up where it stopped rather than starting over."
-                primary.text = if (GogAuth.isSignedIn(this)) "Download from GOG" else "Sign in to GOG"
+                status.text = message ?: "GOG 下载未完成"
+                detail.text = "游戏安装程序从 GOG 下载时中途停止了。\n\n" +
+                    "再次下载会从上次中断处继续，不会从头开始。"
+                primary.text = if (GogAuth.isSignedIn(this)) "从 GOG 下载" else "登录 GOG"
                 primary.visibility = View.VISIBLE
-                secondary.text = "More options"
+                secondary.text = "更多方式"
                 secondary.visibility = View.VISIBLE
             }
             readyToPort || haveGame -> {
-                status.text = message ?: "Ready to port Silksong"
+                status.text = message ?: "可以开始移植丝之歌"
                 // A Steam download lands in the app; a folder the user chose is
                 // copied there first.
                 val copying = !readyToPort && depotDir?.let { DepotCopy.isNeeded(this, it) } == true
                 detail.text = portingDetail(
                     if (copying) {
-                        "First the game's files are copied from the folder you chose into the " +
-                            "app, which needs about 8 GB of free space. The folder you chose is not " +
-                            "changed, and once porting is done the app no longer needs it.\n\n"
+                        "首先会把所选文件夹中的游戏文件复制进应用，需要约 8 GB 可用空间。" +
+                            "所选文件夹不会被改动，移植完成后应用也不再需要它。\n\n"
                     } else "",
                 )
-                primary.text = "Start porting"
+                primary.text = "开始移植"
                 primary.visibility = View.VISIBLE
                 // Beside the big button rather than in the small row under
                 // it: the porting text is long enough to push that row off a
                 // landscape screen, and this is the screen an app update
                 // lands on -- exactly when new game files (a patch, a DLC)
                 // are likeliest to need choosing.
-                secondary.text = "Change game files"
+                secondary.text = "更改游戏文件"
                 secondary.visibility = View.VISIBLE
             }
             else -> {
-                status.text = message ?: "Where is your copy of Silksong?"
-                detail.text = "Sign in to Steam or GOG to download it, or supply it yourself: the " +
-                    "folder you copied the game's Linux files into, or the Linux installer (.sh) " +
-                    "you downloaded from GOG.\n\n" +
-                    "Copying the files to\n${depotDir?.absolutePath ?: "external storage"}\nworks too."
-                primary.text = if (signedIn()) "Download from Steam" else "Sign in to Steam"
+                status.text = message ?: "你的丝之歌游戏文件在哪里？"
+                detail.text = "登录 Steam 或 GOG 直接下载，或手动提供：包含游戏 Linux 文件的文件夹，" +
+                    "或从 GOG 下载的 Linux 安装程序（.sh）。\n\n" +
+                    "把文件复制到\n${depotDir?.absolutePath ?: "外部存储"}\n也可以。"
+                primary.text = if (signedIn()) "从 Steam 下载" else "登录 Steam"
                 primary.visibility = View.VISIBLE
                 // The three ways in, side by side, rather than one of them
                 // and a list.
                 secondaryIsGog = true
-                secondary.text = if (GogAuth.isSignedIn(this)) "Download from GOG" else "Sign in to GOG"
+                secondary.text = if (GogAuth.isSignedIn(this)) "从 GOG 下载" else "登录 GOG"
                 secondary.visibility = View.VISIBLE
                 tertiary.visibility = View.VISIBLE
             }
@@ -658,13 +647,11 @@ class SetupActivity : Activity() {
         updateReset(built)
     }
 
-    /** What "Start porting" leads to, with [first] said before the rest. */
+    /** What "开始移植" leads to, with [first] said before the rest. */
     private fun portingDetail(first: String): String =
-        "Silksong will now be ported to Android, here on this device.\n\n" + first +
-            "Some supporting tools are downloaded as part of this, so an internet " +
-            "connection is needed while it runs.\n\n" +
-            "Expect 20-30 minutes on a Snapdragon 8 Gen 2, depending on your network " +
-            "speed. Keep the app open while it works."
+        "接下来会在这台设备上把丝之歌移植到 Android。\n\n" + first +
+            "过程中会下载一些辅助工具，因此运行时需要联网。\n\n" +
+            "以骁龙 8 Gen 2 为参考大约需要 20–30 分钟，具体取决于网速。运行期间请保持应用在前台。"
 
     /**
      * Names the step that is now running, and how many there are.
@@ -697,9 +684,9 @@ class SetupActivity : Activity() {
         // The heading says what the app is doing, not what it is called: this
         // screen is on for half an hour and "Silksong" alone reads as an idle
         // title screen rather than work in progress.
-        header.text = if (running) "Porting Silksong" else "Silksong Android"
+        header.text = if (running) "正在移植丝之歌" else "丝之歌启动器"
         if (!running) return
-        stepLabel.text = "STEP $stepNumber OF $stepCount"
+        stepLabel.text = "第 $stepNumber 步 / 共 $stepCount 步"
         status.text = stepTitle.ifEmpty { sub }
         // The sub-stage belongs with the percentage rather than in the
         // headline: it changes several times within one step, and a heading
@@ -748,7 +735,7 @@ class SetupActivity : Activity() {
             readyToPortGog -> startPort()
             DepotCopy.pending(this) != null -> startPort()
             GogInstaller.source(this) != null -> startPort()
-            // "Download from GOG", continuing the download that did not finish.
+            // "从 GOG 下载", continuing the download that did not finish.
             !readyToPort && !haveGameFiles() && !downloadInterrupted() && GogFetcher.partial(this) != null ->
                 onGogClicked()
             readyToPort || haveGameFiles() -> startPort()
@@ -774,24 +761,24 @@ class SetupActivity : Activity() {
      * works. Nobody who already copied the game there has to do anything.
      */
     private fun onSecondary() {
-        // "Sign in to GOG" / "Download from GOG", on the first screen.
+        // "登录 GOG" / "从 GOG 下载", on the first screen.
         if (secondaryIsGog) {
             onGogClicked()
             return
         }
-        // "Play anyway", which is the only thing this button is when a build
+        // "仍然游玩", which is the only thing this button is when a build
         // exists: the folder picker is never offered beside one, because the
         // depot is part of isBuilt.
         if (isBuilt()) {
             startLauncher()
             return
         }
-        // "Choose installer", to find the one an unfinished unpack came from.
+        // "选择安装程序", to find the one an unfinished unpack came from.
         if (GogInstaller.pending(this) != null) {
             pickInstaller()
             return
         }
-        // "Forget installer": back to wherever the screen was before it.
+        // "忘记安装程序": back to wherever the screen was before it.
         GogInstaller.chosen(this)?.let { chosen ->
             GogInstaller.forgetChoice(this)
             // One this app downloaded is the app's, and 2.5 GB nobody will use.
@@ -802,7 +789,7 @@ class SetupActivity : Activity() {
             return
         }
         refresh()
-        // "Change game files" on the ready screen as well as "More options"
+        // "更改游戏文件" on the ready screen as well as "更多方式"
         // on the others: both are the same list of sources.
         if (!haveGameFiles()) {
             for (dir in depotDirs) LauncherLog.log("depot $dir: ${PlayerImage.depotProblem(dir)}")
@@ -814,43 +801,43 @@ class SetupActivity : Activity() {
      * Everywhere the game can come from.
      *
      * Steam is here as well as on the big button, because the big button is
-     * "Start porting" on every screen that offers to change the game's files.
+     * "开始移植" on every screen that offers to change the game's files.
      * Two pickers among the rest, because the system's folder picker cannot
      * select a file and its file picker cannot select a folder.
      */
     private fun chooseSource() {
         val gogSignedIn = GogAuth.isSignedIn(this)
         val options = listOfNotNull(
-            (if (signedIn()) "Download from Steam" else "Sign in to Steam and download") to ::onSteamClicked,
-            (if (gogSignedIn) "Download from GOG" else "Sign in to GOG and download") to ::onGogClicked,
-            "The Linux installer from GOG (.sh file)" to ::pickInstaller,
-            "A folder with the game's Linux files" to ::chooseFolder,
-            if (gogSignedIn) "Sign out of GOG" to ::signOutOfGog else null,
+            (if (signedIn()) "从 Steam 下载" else "登录 Steam 并下载") to ::onSteamClicked,
+            (if (gogSignedIn) "从 GOG 下载" else "登录 GOG 并下载") to ::onGogClicked,
+            "GOG 的 Linux 安装程序（.sh 文件）" to ::pickInstaller,
+            "包含游戏 Linux 文件的文件夹" to ::chooseFolder,
+            if (gogSignedIn) "退出 GOG 登录" to ::signOutOfGog else null,
         )
         android.app.AlertDialog.Builder(this)
-            .setTitle("Where should the game come from?")
+            .setTitle("游戏文件从哪里来？")
             .setItems(options.map { it.first }.toTypedArray()) { _, which -> options[which].second() }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton("取消", null)
             .show()
     }
 
-    /** "Supply manually": the two ways of handing over files already on the device. */
+    /** "手动提供文件": the two ways of handing over files already on the device. */
     private fun chooseManually() {
         val options = listOf(
-            "A folder with the game's Linux files" to ::chooseFolder,
-            "The Linux installer from GOG (.sh file)" to ::pickInstaller,
+            "包含游戏 Linux 文件的文件夹" to ::chooseFolder,
+            "GOG 的 Linux 安装程序（.sh 文件）" to ::pickInstaller,
         )
         android.app.AlertDialog.Builder(this)
-            .setTitle("Where are the game files?")
+            .setTitle("游戏文件在哪里？")
             .setItems(options.map { it.first }.toTypedArray()) { _, which -> options[which].second() }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton("取消", null)
             .show()
     }
 
     private fun signOutOfGog() {
         GogAuth.signOut(this)
         readyToPortGog = false
-        say("Signed out of GOG.")
+        say("已退出 GOG 登录。")
         refresh()
     }
 
@@ -870,20 +857,20 @@ class SetupActivity : Activity() {
                 startActivityForResult(Intent(this, GogLoginActivity::class.java), REQ_GOG_LOGIN)
             } catch (t: Throwable) {
                 LauncherLog.log("gog: could not open the login page", t)
-                say("Could not open GOG's login page: ${t.message}")
+                say("无法打开 GOG 登录页：${t.message}")
             }
             return
         }
-        withGog("Checking your GOG library…") { checkGogLibrary() }
+        withGog("正在检查你的 GOG 游戏库…") { checkGogLibrary() }
     }
 
     private fun onGogLogin(resultCode: Int, data: Intent?) {
         val code = data?.getStringExtra(GogLoginActivity.EXTRA_CODE)
         if (resultCode != RESULT_OK || code.isNullOrEmpty()) {
-            say("GOG sign-in cancelled.")
+            say("已取消 GOG 登录。")
             return
         }
-        withGog("Signing in to GOG…") {
+        withGog("正在登录 GOG…") {
             GogAuth.authenticateWithCode(this@SetupActivity, code)
             // One account at a time: GOG's sign-in is also the cloud-save
             // account now, so Steam's goes (CloudAccount).
@@ -895,7 +882,7 @@ class SetupActivity : Activity() {
     private suspend fun checkGogLibrary() {
         if (!GogApi.owns(this, GogInstaller.PRODUCT_ID)) {
             LauncherLog.log("gog: the account does not own Silksong")
-            say("This GOG account does not own Hollow Knight: Silksong.")
+            say("这个 GOG 账号没有《Hollow Knight: Silksong》。")
             return
         }
         LauncherLog.log("gog: the account owns Silksong")
@@ -936,7 +923,7 @@ class SetupActivity : Activity() {
                 refresh()
                 say(
                     if (failure is GogAuth.SignInNeeded) "${failure.message}."
-                    else "Could not reach GOG: ${failure.message ?: failure.javaClass.simpleName}",
+                    else "无法连接 GOG：${failure.message ?: failure.javaClass.simpleName}",
                 )
             } else {
                 // Shows the message the block left, if it left one.
@@ -952,7 +939,7 @@ class SetupActivity : Activity() {
             startActivityForResult(GogInstaller.pickIntent(), REQ_PICK_INSTALLER)
         } catch (t: Throwable) {
             LauncherLog.log("no file picker on this device", t)
-            say("This device has no file picker.")
+            say("此设备没有文件选择器。")
         }
     }
 
@@ -981,7 +968,7 @@ class SetupActivity : Activity() {
         primary.isEnabled = false
         secondary.isEnabled = false
         updateReset(built = false)
-        status.text = "Checking the installer…"
+        status.text = "正在检查安装程序…"
         detail.text = ""
         scope.launch {
             val problem = try {
@@ -995,7 +982,7 @@ class SetupActivity : Activity() {
                     contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 refresh()
-                say("That file cannot be used.")
+                say("无法使用该文件。")
                 detail.text = problem.replaceFirstChar { it.uppercase() } + "."
                 return@launch
             }
@@ -1003,7 +990,7 @@ class SetupActivity : Activity() {
                 withContext(Dispatchers.IO) { GogInstaller.choose(this@SetupActivity, uri) }
             } catch (e: java.io.IOException) {
                 refresh()
-                say("Could not use that installer: ${e.message}")
+                say("无法使用该安装程序：${e.message}")
                 return@launch
             }
             readyToPortGog = false
@@ -1027,7 +1014,7 @@ class SetupActivity : Activity() {
             startActivityForResult(DepotLocation.pickIntent(), REQ_PICK_DEPOT)
         } catch (t: Throwable) {
             LauncherLog.log("no folder picker on this device", t)
-            sayWhereToCopy("This device has no folder picker.")
+            sayWhereToCopy("此设备没有文件夹选择器。")
         }
     }
 
@@ -1057,13 +1044,13 @@ class SetupActivity : Activity() {
         val dir = DepotLocation.pathFor(uri)
         LauncherLog.log("picked $uri -> ${dir?.absolutePath ?: "no path behind it"}")
         if (dir == null) {
-            sayWhereToCopy("That folder is not on this device's own storage.")
+            sayWhereToCopy("该文件夹不在本机存储中。")
             return
         }
         val problem = DepotLocation.problemWith(dir)
         if (problem != null) {
             LauncherLog.log("rejected ${dir.name}: ${PlayerImage.depotProblemSummary(dir)}")
-            say("That folder cannot be used.")
+            say("无法使用该文件夹。")
             detail.text = "$dir\n\n$problem"
             return
         }
@@ -1073,7 +1060,7 @@ class SetupActivity : Activity() {
                 BuildInstallation.invalidate(pkgDir)
             } catch (e: java.io.IOException) {
                 LauncherLog.log("Could not prepare to change the game folder", e)
-                say("Could not change the game folder: ${e.message}")
+                say("无法更改游戏文件夹：${e.message}")
                 return
             }
         }
@@ -1103,13 +1090,13 @@ class SetupActivity : Activity() {
     private fun sayWhereToCopy(why: String) {
         val where = DepotLocation.appDirs(this).firstOrNull()
         if (where == null) {
-            say("No external storage to look in.")
+            say("没有可用的外部存储。")
             return
         }
         say(why)
-        detail.text = "Copy the game's Linux files to\n$where\nso that " +
-            "\"Hollow Knight Silksong_Data\" and everything beside it are in there, " +
-            "then press this again.\n\nLooked there just now and ${PlayerImage.depotProblem(where)}."
+        detail.text = "请把游戏的 Linux 文件复制到\n$where\n使 \"Hollow Knight Silksong_Data\" " +
+            "及其旁边的所有文件都位于该目录中，然后再次点击此按钮。\n\n" +
+            "刚检查过该目录：${PlayerImage.depotProblem(where)}。"
     }
 
     // Moves what has been downloaded into where it gets used. Android will not
@@ -1119,7 +1106,7 @@ class SetupActivity : Activity() {
     // This is the same move GameActivity makes when the game starts, in the
     // same layout, so whichever happens first the other finds nothing to do.
     private fun installStaged() {
-        setBusy(true, "Installing", -1f, "moving files into place")
+        setBusy(true, "正在安装", -1f, "把文件移动到目标位置")
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 try { moveStaged(); true } catch (t: Throwable) {
@@ -1127,7 +1114,7 @@ class SetupActivity : Activity() {
                 }
             }
             setBusy(false)
-            if (!ok) say("Could not install the downloaded files - see the log.")
+            if (!ok) say("无法安装下载的文件，请查看日志。")
             refresh()
         }
     }
@@ -1186,8 +1173,8 @@ class SetupActivity : Activity() {
      */
     private fun clearBuild(removeGameFiles: Boolean = false) {
         setBusy(
-            true, "Resetting", -1f,
-            if (removeGameFiles) "deleting the build and the game's files" else "deleting what the build produced",
+            true, "正在重置", -1f,
+            if (removeGameFiles) "删除构建产物和游戏文件" else "删除构建产物",
         )
         scope.launch {
             val failure = withContext(Dispatchers.IO) {
@@ -1196,14 +1183,14 @@ class SetupActivity : Activity() {
             setBusy(false)
             if (failure != null) {
                 LauncherLog.log("could not clear the build", failure)
-                say("Could not reset: ${failure.message ?: failure.javaClass.simpleName}")
+                say("重置失败：${failure.message ?: failure.javaClass.simpleName}")
             } else if (haveGameFiles()) {
-                say("Reset. The game will be built again.")
+                say("已重置，游戏将重新构建。")
             } else {
                 // The game's files went with the build, so this is now the
                 // "where is it" screen and the message has to agree with the
                 // buttons under it.
-                say("Reset. Download the game from Steam, or choose the folder or GOG installer it is in.")
+                say("已重置。请从 Steam 下载游戏，或选择包含游戏文件的文件夹 / GOG 安装程序。")
             }
             refresh()
         }
@@ -1244,13 +1231,13 @@ class SetupActivity : Activity() {
         }
         if (requestCode != REQ_LOGIN) return
         if (resultCode != RESULT_OK || data == null) {
-            say("Sign-in cancelled.")
+            say("已取消登录。")
             return
         }
         val account = data.getStringExtra(LoginActivity.EXTRA_ACCOUNT)
         val token = data.getStringExtra(LoginActivity.EXTRA_TOKEN)
         if (account.isNullOrEmpty() || token.isNullOrEmpty()) {
-            say("Sign-in returned nothing usable.")
+            say("登录没有返回可用凭据。")
             return
         }
         val creds = TokenStore.Credentials(account, token)
@@ -1275,7 +1262,7 @@ class SetupActivity : Activity() {
         if (DepotLocation.hasPermission(this)) {
             pickDepotFolder()
         } else {
-            sayWhereToCopy("Without storage access the app cannot read a folder you choose.")
+            sayWhereToCopy("没有存储权限时，应用无法读取你选择的文件夹。")
         }
     }
 
@@ -1361,18 +1348,18 @@ class SetupActivity : Activity() {
         }
         val staging = depotStagingDir
         if (start == null || staging == null) {
-            say("No external storage to work in.")
+            say("没有可用的外部存储。")
             return
         }
         if (download == null && !gog && pendingCopy == null && unpackFrom == null && DepotFetcher.isInterrupted(start)) {
             LauncherLog.log("depot: the download into $start did not finish, and there is no sign-in to finish it")
-            say("The download did not finish. Sign in to Steam to finish it.")
+            say("下载未完成。登录 Steam 后可继续。")
             return
         }
         val copying = download == null && !gog && unpackFrom == null && DepotCopy.isNeeded(this, start)
         val copyTo = if (copying) DepotCopy.target(this, start) else null
         if (copying && copyTo == null) {
-            say("No external storage to work in.")
+            say("没有可用的外部存储。")
             return
         }
 
@@ -1382,7 +1369,7 @@ class SetupActivity : Activity() {
         val toolsStep = stepCount - 1
         val buildStep = toolsStep + 1
 
-        setStep(if (stepCount == 3) 1 else toolsStep, "Starting")
+        setStep(if (stepCount == 3) 1 else toolsStep, "开始")
         setBusy(true, "", -1f, "")
         LauncherLog.log("depot: $start, data: ${PlayerImage.depotData(start)}")
         // Nothing survives the process being reclaimed, and a screen that
@@ -1397,7 +1384,7 @@ class SetupActivity : Activity() {
                 // room for that must be told so while its build is still
                 // whole -- not after it has been taken apart.
                 if (copyTo != null && pendingCopy == null) {
-                    setBusy(true, "checking free space", -1f, "")
+                    setBusy(true, "正在检查可用空间", -1f, "")
                     val problem = withContext(Dispatchers.IO) {
                         DepotCopy.problem(this@SetupActivity, depot, Il2cppConverter.sourcesBytes(out))
                     }
@@ -1407,7 +1394,7 @@ class SetupActivity : Activity() {
                     }
                 }
                 if (unpackFrom != null) {
-                    setBusy(true, "checking the installer and free space", -1f, "")
+                    setBusy(true, "正在检查安装程序和可用空间", -1f, "")
                     val problem = withContext(Dispatchers.IO) {
                         GogInstaller.problem(this@SetupActivity, unpackFrom, Il2cppConverter.sourcesBytes(out))
                     }
@@ -1419,7 +1406,7 @@ class SetupActivity : Activity() {
                 withContext(Dispatchers.IO) { BuildInstallation.invalidate(pkgDir) }
                 // ── Step 1: the game ──────────────────────────────────────
                 if (download != null && !DepotFetcher.isPresent(depot)) {
-                    setStep(1, "Downloading game files from Steam")
+                    setStep(1, "正在从 Steam 下载游戏文件")
                     DepotFetcher.download(download, depot, staging).collect { event ->
                         when (event) {
                             is DepotFetcher.Event.Progress ->
@@ -1434,7 +1421,7 @@ class SetupActivity : Activity() {
                     withContext(Dispatchers.IO) { BuildReset.clearGameDerived(out) }
                 }
                 if (copyTo != null) {
-                    setStep(1, "Copying the game files into the app")
+                    setStep(1, "正在把游戏文件复制进应用")
                     // First, not after: nothing built from the old files
                     // counts once the copy is in, and the generated C++ is
                     // 1.4 GB the copy can use. The free-space check counted it.
@@ -1445,7 +1432,7 @@ class SetupActivity : Activity() {
                 }
                 var unpacking = unpackFrom
                 if (gog) {
-                    setStep(1, "Downloading the game from GOG")
+                    setStep(1, "正在从 GOG 下载游戏")
                     GogFetcher.download(this@SetupActivity)
                         .collect { setBusy(true, it.step, it.fraction, it.detail) }
                     val installer = withContext(Dispatchers.IO) { GogFetcher.downloaded(this@SetupActivity) }
@@ -1456,7 +1443,7 @@ class SetupActivity : Activity() {
                     // unpacks it without downloading anything again.
                     withContext(Dispatchers.IO) { GogInstaller.choose(this@SetupActivity, uri) }
                     readyToPortGog = false
-                    setBusy(true, "checking the installer and free space", -1f, "")
+                    setBusy(true, "正在检查安装程序和可用空间", -1f, "")
                     val problem = withContext(Dispatchers.IO) {
                         GogInstaller.problem(this@SetupActivity, uri, Il2cppConverter.sourcesBytes(out))
                     }
@@ -1467,7 +1454,7 @@ class SetupActivity : Activity() {
                     unpacking = uri
                 }
                 if (unpacking != null) {
-                    setStep(1, "Unpacking the GOG installer")
+                    setStep(1, "正在解包 GOG 安装程序")
                     // First, for the same reasons as the copy above.
                     withContext(Dispatchers.IO) { BuildReset.clearGameDerived(out) }
                     GogInstaller.unpack(this@SetupActivity, unpacking)
@@ -1475,7 +1462,7 @@ class SetupActivity : Activity() {
                 }
 
                 // ── Step 2: the supporting tools ──────────────────────────
-                setStep(toolsStep, "Downloading supporting tools")
+                setStep(toolsStep, "正在下载辅助工具")
                 // Which engine follows the game: the Unity version in its
                 // files, mapped to one that can be fetched and built with.
                 val gameUnity = withContext(Dispatchers.IO) { UnityFetcher.gameVersion(depot) }
@@ -1490,7 +1477,7 @@ class SetupActivity : Activity() {
                 // first, once, before anything is fetched -- but only once the
                 // new one is known to exist, so a failed lookup costs nothing.
                 if (!UnityFetcher.isCurrent(unity, engineVersion)) {
-                    setBusy(true, "switching to Unity $engineVersion", -1f, "")
+                    setBusy(true, "正在切换到 Unity $engineVersion", -1f, "")
                     val engine = withContext(Dispatchers.IO) { UnityFetcher.resolve(engineVersion) }
                     LauncherLog.log(
                         "engine: ${UnityFetcher.stampedEngine(unity) ?: "unstamped"} -> ${engine.id}",
@@ -1510,7 +1497,7 @@ class SetupActivity : Activity() {
                 // seconds. Injection happens at process start, so this only
                 // has to be on disk before the game is launched.
                 if (!UnityDex.isBuilt(this@SetupActivity, unity)) {
-                    setBusy(true, "preparing the engine", -1f, "")
+                    setBusy(true, "正在准备引擎", -1f, "")
                     withContext(Dispatchers.IO) { UnityDex.build(this@SetupActivity, unity) }
                 }
                 // Unconditionally, because the fetch above is skipped once the
@@ -1524,7 +1511,7 @@ class SetupActivity : Activity() {
                     withContext(Dispatchers.IO) { UnityFetcher.ensureEngineStaged(unity, staging) }
                 }
                 if (stagingDir?.listFiles()?.isNotEmpty() == true) {
-                    setBusy(true, "installing the engine", -1f, "")
+                    setBusy(true, "正在安装引擎", -1f, "")
                     withContext(Dispatchers.IO) { moveStaged() }
                 }
                 // Most of Unity's module is for other players and other CPUs.
@@ -1560,7 +1547,7 @@ class SetupActivity : Activity() {
                 }
 
                 // ── Step 3: building ──────────────────────────────────────
-                setStep(buildStep, "Building Silksong")
+                setStep(buildStep, "正在构建丝之歌")
                 if (!PackageCompiler.isPresent(out)) {
                     PackageCompiler.compile(unity, depot, this@SetupActivity, out).collect { setBusy(true, it.step, it.fraction, it.detail) }
                 }
@@ -1594,7 +1581,7 @@ class SetupActivity : Activity() {
                 } else {
                     PlayerImage.build(unity, depot, this@SetupActivity, out, assets, PlayerImage.contentRootFor(this@SetupActivity))
                         .collect { setBusy(true, it.step, it.fraction, it.detail) }
-                    setBusy(true, "packing the player image", -1f, "")
+                    setBusy(true, "正在打包播放器镜像", -1f, "")
                     withContext(Dispatchers.IO) {
                         PlayerImage.install(out, pkgDir, filesDir, depot)
                         PlayerImage.markCurrent(out, depot)
@@ -1618,7 +1605,7 @@ class SetupActivity : Activity() {
                 // What the build leaves behind and nothing reads again; see
                 // BuildReset.clearIntermediates. After the build counts as
                 // finished, so that failing here costs space and nothing else.
-                setBusy(true, "cleaning up", -1f, "")
+                setBusy(true, "正在清理", -1f, "")
                 withContext(Dispatchers.IO) {
                     runCatching { BuildReset.clearIntermediates(out) }
                         .onSuccess { LauncherLog.log("cleanup: freed ${it / 1024 / 1024} MB of build intermediates") }
@@ -1627,14 +1614,14 @@ class SetupActivity : Activity() {
 
                 readyToPort = false
                 pendingCreds = null
-                say("The game is ready.")
+                say("游戏已就绪。")
             } catch (t: Throwable) {
                 LauncherLog.log("Setup failed", t)
                 // GOG has dropped the sign-in: back to the screen that asks
                 // for it, not one whose Start button would fail the same way.
                 if (t is GogAuth.SignInNeeded) readyToPortGog = false
                 // The same for Steam: a token Steam refuses is cleared, so
-                // the screen offers "Sign in to Steam" rather than a download
+                // the screen offers "登录 Steam" rather than a download
                 // that will be refused again.
                 if (download != null && generateSequence(t) { it.cause }.any { it is SteamSession.SignInExpired }) {
                     TokenStore(this@SetupActivity).clear()
@@ -1642,7 +1629,7 @@ class SetupActivity : Activity() {
                     pendingCreds = null
                     readyToPort = false
                 }
-                say("Failed: ${t.message}")
+                say("失败：${t.message}")
             } finally {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 setBusy(false)
@@ -1666,7 +1653,7 @@ class SetupActivity : Activity() {
             // on the stack would put it behind the back button forever.
             finish()
         } catch (t: Throwable) {
-            say("Could not open the launcher: ${t.message}")
+            say("无法打开启动器：${t.message}")
             LauncherLog.log("Failed to open the launcher: $t")
         }
     }

@@ -32,11 +32,11 @@ class SettingsStore(context: Context) {
         set(value) { prefs.edit().putBoolean(KEY_AUTO_LAUNCH, value).apply() }
 
     var autoPull: Boolean
-        get() = prefs.getBoolean(KEY_AUTO_PULL, false)
+        get() = prefs.getBoolean(KEY_AUTO_PULL, true)
         set(value) { prefs.edit().putBoolean(KEY_AUTO_PULL, value).apply() }
 
     var autoPush: Boolean
-        get() = prefs.getBoolean(KEY_AUTO_PUSH, false)
+        get() = prefs.getBoolean(KEY_AUTO_PUSH, true)
         set(value) { prefs.edit().putBoolean(KEY_AUTO_PUSH, value).apply() }
 
     enum class PerfOverlayMode { OFF, MINIMAL, DETAILED }

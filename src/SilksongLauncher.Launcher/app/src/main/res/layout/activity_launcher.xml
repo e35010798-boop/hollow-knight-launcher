@@ -1,261 +1,429 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Sized for the Ayn Thor's effective landscape area (~832dp x 420dp after
-  status/nav bars). Left = the menu, right = the log.
-
-  Launch sits at the bottom of the left column, separated from the rest by the
-  space between them: it is the thing this screen exists for, and everything
-  above it is housekeeping. It is the only white button, which is what makes it
-  findable on a red page without reading.
-
-  Download and upload share a row. They are two halves of one idea, they are
-  the only actions here that can be waiting on a network, and pairing them
-  buys the height that the rest of the buttons spend on padding.
+  Launcher home. A single scrollable column of cards, styled after the Slay the
+  Amethyst launcher: near-black page, dark cards, rose accent on the primary
+  action. It fits phones as well as the wider handheld it used to be sized for.
 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface">
+    android:background="@color/surface"
+    android:fillViewport="true">
 
     <LinearLayout
-        android:id="@+id/launch_panel"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp"
-        android:visibility="gone">
+        android:paddingStart="18dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="28dp">
 
-        <TextView
-            android:id="@+id/txt_login_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textColor="@color/text_muted"
-            android:textSize="13sp"
-            android:layout_marginBottom="10dp" />
-
+        <!-- ── Header ──────────────────────────────────────────────── -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:layout_marginBottom="16dp">
 
-            <!-- ── Left: the menu ──────────────────────────────────── -->
             <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="0.58"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/launcher_app_name"
+                    android:textColor="@color/text_primary"
+                    android:textSize="25sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_card_game_subtitle"
+                    android:textColor="@color/text_dim"
+                    android:textSize="12sp"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ANDROID 原生"
+                android:textColor="@color/primary"
+                android:textSize="10sp"
+                android:letterSpacing="0.08"
+                android:paddingStart="10dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="5dp"
+                android:background="@drawable/bg_button_tonal" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/launch_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- ── Game ────────────────────────────────────────────── -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingEnd="14dp">
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
+                android:layout_marginBottom="14dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_card_game_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_card_game_note"
+                    android:textColor="@color/text_dim"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="2dp"
+                    android:layout_marginTop="5dp" />
+
+                <Button
+                    android:id="@+id/btn_launch"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/action_launch"
+                    android:textSize="16sp"
+                    android:textColor="@color/on_primary"
+                    android:textAllCaps="false"
+                    android:fontFamily="sans-serif-medium"
+                    android:background="@drawable/bg_button_primary"
+                    android:gravity="center"
+                    android:minHeight="0dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:stateListAnimator="@null" />
+            </LinearLayout>
+
+            <!-- ── Steam / cloud saves ─────────────────────────────── -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
+                android:layout_marginBottom="14dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_card_account_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_card_account_subtitle"
+                    android:textColor="@color/text_dim"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="2dp"
+                    android:layout_marginTop="5dp" />
+
+                <TextView
+                    android:id="@+id/txt_login_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/home_signed_out"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp" />
 
                 <Button
                     android:id="@+id/btn_login"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="10dp"
                     android:text="@string/action_sign_in"
-                    android:textSize="16sp"
-                    android:textColor="@color/text_on_control"
-                    android:backgroundTint="@color/surface_control"
-                    android:foreground="@drawable/focus_on_light"
-                    android:paddingTop="18dp"
-                    android:paddingBottom="18dp"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_primary"
+                    android:background="@drawable/bg_button_tonal"
+                    android:gravity="center"
                     android:minHeight="0dp"
-                    android:layout_marginBottom="10dp" />
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp" />
 
-                <!-- Download / upload, paired. The spinner replaces the arrow
-                     while the operation runs; the button keeps its label. -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginBottom="10dp">
+                    android:layout_marginTop="8dp">
 
                     <FrameLayout
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="46dp"
                         android:layout_weight="1"
-                        android:layout_marginEnd="10dp">
+                        android:layout_marginEnd="8dp">
 
                         <Button
                             android:id="@+id/btn_pull"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            android:layout_height="match_parent"
+                            android:enabled="false"
                             android:text="@string/action_pull_saves"
-                            android:textSize="16sp"
-                            android:textColor="@color/text_on_control"
-                            android:backgroundTint="@color/surface_control"
-                            android:foreground="@drawable/focus_on_light"
-                            android:paddingTop="18dp"
-                            android:paddingBottom="18dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/text_primary"
+                            android:background="@drawable/bg_button_tonal"
+                            android:gravity="center"
                             android:minHeight="0dp"
-                            android:enabled="false" />
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp" />
 
                         <ProgressBar
                             android:id="@+id/spin_pull"
                             style="?android:attr/progressBarStyleSmall"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
                             android:layout_gravity="center_vertical|start"
-                            android:layout_marginStart="16dp"
-                            android:indeterminateTint="@color/text_on_control"
+                            android:layout_marginStart="12dp"
+                            android:indeterminateTint="@color/primary"
                             android:visibility="gone" />
                     </FrameLayout>
 
                     <FrameLayout
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="46dp"
                         android:layout_weight="1">
 
                         <Button
                             android:id="@+id/btn_push"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            android:layout_height="match_parent"
+                            android:enabled="false"
                             android:text="@string/action_push_saves"
-                            android:textSize="16sp"
-                            android:textColor="@color/text_on_control"
-                            android:backgroundTint="@color/surface_control"
-                            android:foreground="@drawable/focus_on_light"
-                            android:paddingTop="18dp"
-                            android:paddingBottom="18dp"
+                            android:textSize="13sp"
+                            android:textColor="@color/text_primary"
+                            android:background="@drawable/bg_button_tonal"
+                            android:gravity="center"
                             android:minHeight="0dp"
-                            android:enabled="false" />
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp" />
 
                         <ProgressBar
                             android:id="@+id/spin_push"
                             style="?android:attr/progressBarStyleSmall"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
                             android:layout_gravity="center_vertical|start"
-                            android:layout_marginStart="16dp"
-                            android:indeterminateTint="@color/text_on_control"
+                            android:layout_marginStart="12dp"
+                            android:indeterminateTint="@color/primary"
                             android:visibility="gone" />
                     </FrameLayout>
                 </LinearLayout>
 
-                <!-- Mods beside Settings rather than inside it: a mod is
-                     installed by dropping a file in a folder, so the screen
-                     that says whether that worked is the one somebody comes
-                     back to. -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_card_auto_hint"
+                    android:textColor="@color/text_dim"
+                    android:textSize="11sp"
+                    android:lineSpacingExtra="2dp"
+                    android:layout_marginTop="10dp" />
+            </LinearLayout>
+
+            <!-- ── Local save backup ───────────────────────────────── -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
+                android:layout_marginBottom="14dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="存档传输"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="除云同步外，还可以把本机存档导出为 zip 备份，或从 zip 文件恢复。"
+                    android:textColor="@color/text_dim"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="2dp"
+                    android:layout_marginTop="5dp" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:layout_marginTop="12dp">
 
                     <Button
-                        android:id="@+id/btn_mods"
+                        android:id="@+id/btn_export"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="46dp"
                         android:layout_weight="1"
-                        android:layout_marginEnd="10dp"
-                        android:text="@string/action_mods"
-                        android:textSize="16sp"
-                        android:textColor="@color/text_on_control"
-                        android:backgroundTint="@color/surface_control"
-                        android:foreground="@drawable/focus_on_light"
-                        android:paddingTop="18dp"
-                        android:paddingBottom="18dp"
-                        android:minHeight="0dp" />
+                        android:layout_marginEnd="8dp"
+                        android:text="@string/action_export_saves"
+                        android:textSize="13sp"
+                        android:textColor="@color/text_primary"
+                        android:background="@drawable/bg_button_outline"
+                        android:gravity="center"
+                        android:minHeight="0dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp" />
 
                     <Button
-                        android:id="@+id/btn_settings"
+                        android:id="@+id/btn_import"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="46dp"
                         android:layout_weight="1"
-                        android:text="@string/action_settings"
-                        android:textSize="16sp"
-                        android:textColor="@color/text_on_control"
-                        android:backgroundTint="@color/surface_control"
-                        android:foreground="@drawable/focus_on_light"
-                        android:paddingTop="18dp"
-                        android:paddingBottom="18dp"
-                        android:minHeight="0dp" />
+                        android:text="@string/action_import_saves"
+                        android:textSize="13sp"
+                        android:textColor="@color/text_primary"
+                        android:background="@drawable/bg_button_outline"
+                        android:gravity="center"
+                        android:minHeight="0dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp" />
                 </LinearLayout>
-
-                <!-- Quiet, because it is for the rare day something has gone
-                     wrong and somebody has asked for the log. -->
-                <Button
-                    android:id="@+id/btn_logs"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/action_logs"
-                    android:textSize="13sp"
-                    android:textColor="@color/text_dim"
-                    android:backgroundTint="@android:color/transparent"
-                    android:foreground="@drawable/focus_on_dark"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
-                    android:minHeight="0dp" />
-
-                <Space
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
-
-                <!--
-                  focusedByDefault, so a controller lands here rather than on
-                  whatever happens to be first in the tree. Declarative on
-                  purpose: requestFocus() from code is what put this activity
-                  into non-touch mode and cost every button a second press.
-                -->
-                <Button
-                    android:id="@+id/btn_launch"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/action_launch"
-                    android:textSize="19sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/text_primary"
-                    android:backgroundTint="@color/hornet_red"
-                    android:foreground="@drawable/focus_on_dark"
-                    android:paddingTop="18dp"
-                    android:paddingBottom="18dp"
-                    android:minHeight="0dp"
-                    android:focusedByDefault="true" />
             </LinearLayout>
 
-            <!-- ── Right: the log ──────────────────────────────────── -->
-            <!--
-              Nothing here takes focus. A ScrollView is focusable by default so
-              that a D-pad can scroll it, and textIsSelectable quietly makes a
-              TextView focusable too, so on a handheld the first stick movement
-              landed in the log and stayed there: the buttons could not be
-              reached at all. The log is a status feed, not a control, and
-              selecting text in it belongs to the Logs screen, which does it
-              properly with Share and Copy.
+            <!-- ── Mods ────────────────────────────────────────────── -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
+                android:layout_marginBottom="14dp">
 
-              blocksDescendants rather than focusable="false" alone, because
-              that only excuses the ScrollView itself and the TextView inside it
-              was the other half of the problem.
-            -->
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="0.42"
-                android:background="@color/surface_panel"
-                android:padding="8dp">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_card_mods_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_card_mods_subtitle"
+                    android:textColor="@color/text_dim"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="2dp"
+                    android:layout_marginTop="5dp" />
+
+                <Button
+                    android:id="@+id/btn_mods"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/action_mods"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_primary"
+                    android:background="@drawable/bg_button_tonal"
+                    android:gravity="center"
+                    android:minHeight="0dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp" />
+            </LinearLayout>
+
+            <!-- ── Tools ───────────────────────────────────────────── -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="14dp">
+
+                <Button
+                    android:id="@+id/btn_settings"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/action_settings"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_primary"
+                    android:background="@drawable/bg_button_outline"
+                    android:gravity="center"
+                    android:minHeight="0dp" />
+
+                <Button
+                    android:id="@+id/btn_logs"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:text="@string/action_logs"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_primary"
+                    android:background="@drawable/bg_button_outline"
+                    android:gravity="center"
+                    android:minHeight="0dp" />
+            </LinearLayout>
+
+            <!-- ── Live log ────────────────────────────────────────── -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_card_logs_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
                 <ScrollView
                     android:id="@+id/log_scroll"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:fillViewport="true"
-                    android:scrollbars="vertical"
-                    android:focusable="false"
-                    android:focusableInTouchMode="false"
-                    android:descendantFocusability="blocksDescendants">
+                    android:layout_height="150dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_log"
+                    android:padding="10dp"
+                    android:scrollbars="none">
 
                     <TextView
                         android:id="@+id/txt_log"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/launcher_status_idle"
-                        android:textColor="@color/text_dim"
-                        android:textSize="10sp"
-                        android:fontFamily="monospace"
-                        android:focusable="false" />
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:lineSpacingExtra="2dp"
+                        android:typeface="monospace" />
                 </ScrollView>
-            </FrameLayout>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center"
+                android:text="@string/home_footer"
+                android:textColor="@color/text_dim"
+                android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>
-
-</FrameLayout>
+</ScrollView>

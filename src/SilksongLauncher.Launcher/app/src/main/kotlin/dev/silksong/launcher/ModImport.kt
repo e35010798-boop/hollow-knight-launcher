@@ -98,9 +98,9 @@ object ModImport {
             bytes += size
             if (files > MAX_FILES || bytes > MAX_BYTES) {
                 throw IOException(
-                    "that folder is too big to be a mod (over " +
-                        "${MAX_BYTES / (1024 * 1024)} MB or $MAX_FILES files). " +
-                        "Pick the mod's own folder rather than the one it is inside.",
+                    "该文件夹太大了，无法作为模组（超过 " +
+                        "${MAX_BYTES / (1024 * 1024)} MB 或 $MAX_FILES 个文件）。" +
+                        "请选择模组自己的文件夹，而不是它所在的上一级文件夹。",
                 )
             }
         }

@@ -60,22 +60,22 @@ class ModsActivity : Activity() {
     private fun buildUi(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0D0A0B"))
+            setBackgroundColor(Color.parseColor("#15121A"))
             setPadding(dp(20), dp(20), dp(20), dp(20))
         }
 
         root.addView(TextView(this).apply {
-            text = "Mods"
+            text = "模组"
             setTextColor(Color.WHITE)
             textSize = 22f
             setTypeface(typeface, Typeface.BOLD)
         })
 
         root.addView(TextView(this).apply {
-            text = "BepInEx 5 plugins, compiled into the game. Install one below, or put " +
-                "DLLs in\n" + mods.absolutePath +
-                "\nAdding, removing or disabling one takes effect on the next build."
-            setTextColor(Color.parseColor("#7A6E71"))
+            text = "BepInEx 5 插件会在构建时编译进游戏。可在下方安装，或把 DLL 放到：\n" +
+                mods.absolutePath +
+                "\n添加、删除或替换模组后需要重新构建；启用或停用开关会在下次启动时生效。"
+            setTextColor(Color.parseColor("#9C90A6"))
             textSize = 12f
             setPadding(0, dp(4), 0, dp(12))
         })
@@ -85,7 +85,7 @@ class ModsActivity : Activity() {
         // is asking somebody to find Android/data in a file manager that may
         // not show it.
         root.addView(
-            button("Install a mod from a folder", primary = true) { pick() },
+            button("从文件夹安装模组", primary = true) { pick() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { bottomMargin = dp(12) },
         )
@@ -104,13 +104,13 @@ class ModsActivity : Activity() {
             setPadding(0, dp(12), 0, 0)
         }
         buttons.addView(
-            button("Rebuild", primary = true) { rebuild() },
+            button("重新构建", primary = true) { rebuild() },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(10)
             },
         )
         buttons.addView(
-            button("Close") { finish() },
+            button("关闭") { finish() },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
         root.addView(buttons)
@@ -123,11 +123,11 @@ class ModsActivity : Activity() {
 
         val found = Mods.all(mods)
         if (found.isEmpty()) {
-            list.addView(note("Nothing installed yet. Install a mod from a folder, above."))
+            list.addView(note("还没有安装模组。请使用上方的「从文件夹安装模组」。"))
             list.addView(
                 note(
-                    "Transpilers, patch targets chosen at runtime and Reflection.Emit " +
-                        "cannot work here; everything else generally does.",
+                    "该方案不支持 Transpiler、运行时确定的补丁目标以及 Reflection.Emit；" +
+                        "其他常见插件通常可以。",
                 ),
             )
             return
@@ -147,12 +147,12 @@ class ModsActivity : Activity() {
         }
 
         if (!ready) {
-            list.addView(note("The game build is incomplete or out of date. Rebuild to finish installing it."))
+            list.addView(note("游戏构建不完整或已过期，请重新构建以完成安装。"))
         } else if (stale) {
             list.addView(
                 note(
-                    "A mod has been added, replaced or removed since the last build. " +
-                        "Rebuild to apply it. Switching one on or off does not need one.",
+                    "自上次构建后有模组被添加、替换或删除，请重新构建以应用。" +
+                        "只切换启用开关不需要重新构建。",
                 ),
             )
         }
@@ -171,7 +171,7 @@ class ModsActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            setBackgroundColor(Color.parseColor("#161112"))
+            setBackgroundColor(Color.parseColor("#1F1B25"))
         }
 
         val header = LinearLayout(this).apply {
@@ -191,8 +191,8 @@ class ModsActivity : Activity() {
         // own is no answer to somebody who cannot tell these two apart.
         header.addView(
             TextView(this).apply {
-                text = if (built) "● built" else "● not built"
-                setTextColor(Color.parseColor(if (built) "#6FCF7A" else "#C88A94"))
+                text = if (built) "● 已构建" else "● 未构建"
+                setTextColor(Color.parseColor(if (built) "#8BD6A0" else "#F2A0A8"))
                 textSize = 11f
                 setPadding(0, 0, dp(8), 0)
             },
@@ -213,7 +213,7 @@ class ModsActivity : Activity() {
         card.addView(
             TextView(this).apply {
                 text = summary(relative, report, enabled)
-                setTextColor(Color.parseColor("#7A6E71"))
+                setTextColor(Color.parseColor("#9C90A6"))
                 textSize = 11f
             },
         )
@@ -222,7 +222,7 @@ class ModsActivity : Activity() {
             card.addView(
                 TextView(this).apply {
                     text = "• $issue"
-                    setTextColor(Color.parseColor("#C88A94"))
+                    setTextColor(Color.parseColor("#F2A0A8"))
                     textSize = 11f
                     setPadding(0, dp(2), 0, 0)
                 },
@@ -238,20 +238,20 @@ class ModsActivity : Activity() {
     }
 
     private fun summary(relative: String, report: Mods.Plugin?, enabled: Boolean): String {
-        if (!enabled) return "$relative — off"
-        if (report == null) return "$relative — not built yet"
+        if (!enabled) return "$relative — 已停用"
+        if (report == null) return "$relative — 尚未构建"
         val version = if (report.version.isEmpty()) "" else " v${report.version}"
-        val patches = if (report.patched == 1) "1 patch" else "${report.patched} patches"
+        val patches = if (report.patched == 1) "1 个补丁" else "${report.patched} 个补丁"
         return when (report.status) {
-            "Ok" -> "$relative$version — $patches applied"
-            "Partial" -> "$relative$version — $patches applied, with problems"
-            else -> "$relative$version — not built"
+            "Ok" -> "$relative$version — 已应用 $patches"
+            "Partial" -> "$relative$version — 已应用 $patches，但存在问题"
+            else -> "$relative$version — 未构建"
         }
     }
 
     private fun note(text: String) = TextView(this).apply {
         this.text = text
-        setTextColor(Color.parseColor("#7A6E71"))
+        setTextColor(Color.parseColor("#9C90A6"))
         textSize = 12f
         setPadding(0, 0, 0, dp(10))
     }
@@ -268,7 +268,7 @@ class ModsActivity : Activity() {
             )
             finish()
         } catch (t: Throwable) {
-            Toast.makeText(this, "Could not open the build screen: ${t.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "无法打开构建界面：${t.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -278,7 +278,7 @@ class ModsActivity : Activity() {
         try {
             startActivityForResult(ModImport.intent(), PICK_FOLDER)
         } catch (t: Throwable) {
-            Toast.makeText(this, "No folder picker on this device: ${t.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "此设备没有文件夹选择器：${t.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -297,9 +297,9 @@ class ModsActivity : Activity() {
         } catch (t: Throwable) {
             LauncherLog.log("mods: import failed: $t")
             android.app.AlertDialog.Builder(this)
-                .setTitle("That folder could not be installed")
+                .setTitle("无法安装该文件夹")
                 .setMessage(t.message ?: t.toString())
-                .setPositiveButton("OK", null)
+                .setPositiveButton("确定", null)
                 .show()
             return
         }
@@ -314,17 +314,17 @@ class ModsActivity : Activity() {
      * asked once at the end rather than three times.
      */
     private fun offerRebuild(result: ModImport.Result) {
-        val what = if (result.plugins == 1) "1 assembly" else "${result.plugins} assemblies"
+        val what = if (result.plugins == 1) "1 个程序集" else "${result.plugins} 个程序集"
         android.app.AlertDialog.Builder(this)
-            .setTitle("Installed ${result.name}")
+            .setTitle("已安装 ${result.name}")
             .setMessage(
-                "$what copied in.\n\n" +
-                    "Mods are compiled into the game, so it has to be built again before this " +
-                    "one does anything. That takes a few minutes; only what changed is redone.\n\n" +
-                    "Rebuild now, or carry on and do it later?",
+                "已复制 $what。\n\n" +
+                    "模组会被编译进游戏，因此需要重新构建后才会生效。重建需要几分钟，" +
+                    "只会重新处理有变化的部分。\n\n" +
+                    "现在重新构建，还是稍后再做？",
             )
-            .setPositiveButton("Rebuild now") { _, _ -> rebuild() }
-            .setNegativeButton("Later", null)
+            .setPositiveButton("立即重新构建") { _, _ -> rebuild() }
+            .setNegativeButton("稍后", null)
             .show()
     }
 
@@ -333,9 +333,9 @@ class ModsActivity : Activity() {
             text = label
             setOnClickListener { onClick() }
             backgroundTintList = android.content.res.ColorStateList.valueOf(
-                Color.parseColor(if (primary) "#7D3341" else "#B4AEB2"),
+                Color.parseColor(if (primary) "#B24A57" else "#2D2735"),
             )
-            setTextColor(if (primary) Color.WHITE else Color.parseColor("#0D0A0B"))
+            setTextColor(if (primary) Color.WHITE else Color.parseColor("#F2EAF2"))
             setPadding(paddingLeft, dp(12), paddingRight, dp(12))
         }
 

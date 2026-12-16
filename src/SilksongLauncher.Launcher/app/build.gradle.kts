@@ -13,11 +13,6 @@ android {
     namespace = "dev.silksong.launcher"
     compileSdk = 36
 
-    // Pinned to the NDK Unity's Android player ships, which is what
-    // tools/depot-to-apk builds against. Left unset, AGP picks its own
-    // default and then refuses to run when ndk.dir disagrees with it.
-    ndkVersion = "27.2.12479018"
-
     defaultConfig {
         // Must match the Silksong APK's minSdk so AGP doesn't reject
         // the merged manifest.
@@ -30,14 +25,12 @@ android {
         }
     }
 
-    // monohost, the .NET host. See src/main/cpp/monohost.c for why the
-    // runtime is Microsoft's android-arm64 build rather than a Linux one.
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
-    }
+    // The two tiny JNI libraries (libmonojni.so and libdirectpresent.so) are
+    // supplied prebuilt from the upstream release APK: the NDK is a Linux
+    // x86-64 toolchain, and this fork is built on an arm64 phone. The C
+    // sources are unchanged, so the binaries are the upstream ones. Builds on
+    // a normal x86-64 machine can restore the externalNativeBuild block above
+    // if they need to recompile them.
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

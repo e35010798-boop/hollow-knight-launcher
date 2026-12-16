@@ -61,7 +61,7 @@ class LogActivity : Activity() {
         // Off the main thread, and not only out of tidiness: the log is a
         // quarter of a megabyte read from a filesystem that may be busy with
         // the very build being complained about.
-        text.text = "Reading the log…"
+        text.text = "正在读取日志…"
         scope.launch {
             val report = withContext(Dispatchers.IO) { report() }
             full = report
@@ -97,8 +97,8 @@ class LogActivity : Activity() {
         // switched on only where it is cheap.
         text.setTextIsSelectable(shown.length <= MAX_SELECTABLE)
         text.text = if (shown.length < report.length) {
-            "… showing the last ${shown.length / 1024} KB of ${report.length / 1024} KB. " +
-                "Save writes the whole log to a file.\n\n$shown"
+            "… 仅显示最后 ${shown.length / 1024} KB（共 ${report.length / 1024} KB）。" +
+                "点击「保存」可导出完整日志。\n\n$shown"
         } else {
             shown
         }
@@ -155,21 +155,20 @@ class LogActivity : Activity() {
     private fun buildUi(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0D0A0B"))
+            setBackgroundColor(Color.parseColor("#15121A"))
             setPadding(dp(20), dp(20), dp(20), dp(20))
         }
 
         root.addView(TextView(this).apply {
-            text = "Logs"
+            text = "日志"
             setTextColor(Color.WHITE)
             textSize = 22f
             setTypeface(typeface, Typeface.BOLD)
         })
 
         root.addView(TextView(this).apply {
-            text = "Everything the launcher has recorded, including previous runs. " +
-                "Send this when reporting a problem."
-            setTextColor(Color.parseColor("#7A6E71"))
+            text = "启动器记录的所有日志（包括之前的运行）。反馈问题时请附上它。"
+            setTextColor(Color.parseColor("#9C90A6"))
             textSize = 12f
             setPadding(0, dp(4), 0, dp(4))
         })
@@ -180,8 +179,8 @@ class LogActivity : Activity() {
         // than any of the buttons below.
         LauncherLog.externalFile(this)?.let { f ->
             root.addView(TextView(this).apply {
-                text = "Also a file at ${f.absolutePath}"
-                setTextColor(Color.parseColor("#5C5254"))
+                text = "同时保存在：${f.absolutePath}"
+                setTextColor(Color.parseColor("#6E6478"))
                 textSize = 10f
                 typeface = Typeface.MONOSPACE
                 setPadding(0, 0, 0, dp(12))
@@ -192,7 +191,7 @@ class LogActivity : Activity() {
         // than the buttons being pushed off a long log.
         val scroll = ScrollView(this).apply { isFillViewport = true }
         text = TextView(this).apply {
-            setTextColor(Color.parseColor("#B5A9AC"))
+            setTextColor(Color.parseColor("#C4B8CA"))
             textSize = 11f
             typeface = Typeface.MONOSPACE
         }
@@ -205,19 +204,19 @@ class LogActivity : Activity() {
             gravity = Gravity.END
             setPadding(0, dp(12), 0, 0)
         }
-        buttons.addView(button("Share", primary = true) { share() },
+        buttons.addView(button("分享", primary = true) { share() },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(8)
             })
-        buttons.addView(button("Save") { save() },
+        buttons.addView(button("保存") { save() },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(8)
             })
-        buttons.addView(button("Copy") { copy() },
+        buttons.addView(button("复制") { copy() },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(8)
             })
-        buttons.addView(button("Close") { finish() },
+        buttons.addView(button("关闭") { finish() },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         root.addView(buttons)
 
@@ -229,8 +228,8 @@ class LogActivity : Activity() {
             text = label
             setOnClickListener { onClick() }
             backgroundTintList = android.content.res.ColorStateList.valueOf(
-                Color.parseColor(if (primary) "#7D3341" else "#B4AEB2"))
-            setTextColor(if (primary) Color.WHITE else Color.parseColor("#0D0A0B"))
+                Color.parseColor(if (primary) "#B24A57" else "#2D2735"))
+            setTextColor(if (primary) Color.WHITE else Color.parseColor("#F2EAF2"))
             setPadding(paddingLeft, dp(12), paddingRight, dp(12))
         }
 
@@ -249,11 +248,11 @@ class LogActivity : Activity() {
         val body = sendable()
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "SilksongAndroid log")
+            putExtra(Intent.EXTRA_SUBJECT, "丝之歌启动器日志")
             putExtra(Intent.EXTRA_TEXT, body)
         }
         try {
-            startActivity(Intent.createChooser(intent, "Send the log"))
+            startActivity(Intent.createChooser(intent, "发送日志"))
         } catch (t: Throwable) {
             // A device with nothing that accepts text is unusual but not
             // impossible, and falling back beats an unexplained dead button.
@@ -264,10 +263,10 @@ class LogActivity : Activity() {
     private fun copy() {
         try {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("SilksongAndroid log", sendable()))
-            Toast.makeText(this, "Log copied", Toast.LENGTH_SHORT).show()
+            clipboard.setPrimaryClip(ClipData.newPlainText("丝之歌启动器日志", sendable()))
+            Toast.makeText(this, "日志已复制", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
-            Toast.makeText(this, "Could not copy: ${t.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "复制失败：${t.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -290,7 +289,7 @@ class LogActivity : Activity() {
         try {
             startActivityForResult(intent, REQ_SAVE)
         } catch (t: Throwable) {
-            Toast.makeText(this, "No file picker on this device: ${t.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "此设备没有文件选择器：${t.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -305,7 +304,7 @@ class LogActivity : Activity() {
                     // rather than silently writing an empty file.
                     val body = full.ifBlank { report() }
                     contentResolver.openOutputStream(uri)?.use { it.write(body.toByteArray()) }
-                        ?: return@withContext "the picker returned nothing to write to"
+                        ?: return@withContext "选择器没有返回可写入的位置"
                     null
                 } catch (t: Throwable) {
                     t.message ?: t.toString()
@@ -313,7 +312,7 @@ class LogActivity : Activity() {
             }
             Toast.makeText(
                 this@LogActivity,
-                if (error == null) "Log saved" else "Could not save: $error",
+                if (error == null) "日志已保存" else "保存失败：$error",
                 if (error == null) Toast.LENGTH_SHORT else Toast.LENGTH_LONG,
             ).show()
         }

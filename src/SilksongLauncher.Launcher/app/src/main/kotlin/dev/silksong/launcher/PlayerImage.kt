@@ -759,11 +759,11 @@ object PlayerImage {
      * the log, because the report that brings this to us is second-hand.
      */
     fun depotProblem(depot: File): String {
-        if (!depot.isDirectory) return "that folder does not exist yet"
+        if (!depot.isDirectory) return "该文件夹尚不存在"
         val entries = depot.listFiles().orEmpty().sortedBy { it.name }
-        if (entries.isEmpty()) return "that folder is empty"
-        if (DepotFetcher.isInterrupted(depot)) return "the download from Steam into it did not finish"
-        if (GogInstaller.isUnfinished(depot)) return "unpacking the GOG installer into it did not finish"
+        if (entries.isEmpty()) return "该文件夹为空"
+        if (DepotFetcher.isInterrupted(depot)) return "从 Steam 下载到该文件夹的过程未完成"
+        if (GogInstaller.isUnfinished(depot)) return "把 GOG 安装程序解包到该文件夹的过程未完成"
 
         // Before anything about what is missing: this folder holds a complete
         // and correct copy of the game, and naming what is absent from it
@@ -774,12 +774,12 @@ object PlayerImage {
         // much more likely one than a wrong path: an interrupted copy, or a
         // file manager that gave up on the extensionless files.
         partialDataDir(depot)?.let {
-            return "\"${it.name}\" is there, but globalgamemanagers is missing from it -- " +
-                "the copy did not finish"
+            return "\"${it.name}\" 存在，但里面缺少 globalgamemanagers——" +
+                "复制没有完成"
         }
         val names = entries.map { if (it.isDirectory) "${it.name}/" else it.name }
-        return "found there instead: " + names.take(6).joinToString(", ") +
-            if (names.size > 6) ", and ${names.size - 6} more" else ""
+        return "发现的却是：" + names.take(6).joinToString(", ") +
+            if (names.size > 6) "，另有 ${names.size - 6} 项" else ""
     }
 
     /**

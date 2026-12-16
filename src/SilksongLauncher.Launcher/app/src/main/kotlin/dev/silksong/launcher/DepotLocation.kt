@@ -316,8 +316,8 @@ object DepotLocation {
      */
     fun problemWith(dir: File): String? {
         if (!dir.isDirectory) {
-            return "that folder cannot be read. If it is on a memory card or a USB stick, " +
-                "try a folder in internal storage instead."
+            return "无法读取该文件夹。如果它在存储卡或 U 盘上，" +
+                "请改用内部存储中的文件夹。"
         }
         // First, because this folder holds a complete and correct copy of the
         // game and every other answer here is about one that does not. It is
@@ -325,24 +325,22 @@ object DepotLocation {
         // finds nothing: a macOS copy keeps its data a level deeper than that
         // search goes, so without this it would be turned away as empty.
         PlayerImage.wrongBuildProblem(dir)?.let {
-            return "$it.\n\nIn Steam, install Silksong for Linux, or download depot " +
-                "${DepotFetcher.DEPOT_ID} with DepotDownloader, and choose that folder instead."
+            return "$it。\n\n请在 Steam 中安装 Linux 版 Silksong，或使用 DepotDownloader 下载 depot " +
+                "${DepotFetcher.DEPOT_ID}，然后选择那个文件夹。"
         }
         val data = PlayerImage.depotData(dir)
         if (data == null) {
-            return "no game files in there: ${PlayerImage.depotProblem(dir)}.\n\n" +
-                "What has to be in the folder is \"Hollow Knight Silksong_Data\" and " +
-                "everything beside it, from the game's Linux files."
+            return "这里没有游戏文件：${PlayerImage.depotProblem(dir)}。\n\n" +
+                "文件夹中需要有 \"Hollow Knight Silksong_Data\" 和它旁边的所有文件" +
+                "（来自游戏的 Linux 版文件）。"
         }
         // The data directory is copied into the app whole. With the game's
         // files loose in the chosen folder, that folder IS the data directory:
         // fine when it is a folder of their own, and not when it is Documents,
         // which would be copied into the app with everything else in it.
         if (data == dir && !dir.name.endsWith("_Data") && isTopLevel(dir)) {
-            return "the game's files are loose in that folder rather than in a folder of their " +
-                "own, and the app copies the game's whole folder into itself.\n\n" +
-                "Put them in a folder of their own first, for example ${File(dir, "Silksong")}, " +
-                "and choose that."
+            return "游戏文件散落在这个文件夹里，而应用会把这个文件夹整体复制进应用内。\n\n" +
+                "请先把它们放进单独的文件夹，例如 ${File(dir, "Silksong")}，然后选择那个文件夹。"
         }
         return null
     }

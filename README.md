@@ -1,3 +1,5 @@
+> **中文 Fork 说明：** 本仓库是基于 SilksongAndroid v2.5.0 的本地二次开发版本，新增了简体中文界面、Amethyst 风格暗色主题、存档 zip 导入导出，并把自动云同步默认开启。详细改动、使用与构建说明见 [FORK.md](FORK.md)。
+
 # Silksong Android
 
 **Hollow Knight: Silksong** Android port with dual-screen capabilites, optional

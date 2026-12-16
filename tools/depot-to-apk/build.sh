@@ -42,8 +42,8 @@ OUT="${OUT:-$BUILD_ROOT/depot-apk}"
 APK_DIR="${APK_DIR:-$REPO_ROOT/build}"
 STEPS="${STEPS:-5,6}"
 
-PKG="${PKG:-com.jakobkhansen.silksong}"
-APP_LABEL="${APP_LABEL:-Hollow Knight: Silksong}"
+PKG="${PKG:-dev.silksong.launcher}"
+APP_LABEL="${APP_LABEL:-丝之歌启动器}"
 # The version the engine reports, which every serialized file is normalised to:
 # the game's files may carry another (the game before its 6000.0.61f1 update
 # was stamped with an internal 6000.0.50f1 branch, and is built with
@@ -123,7 +123,7 @@ fi
 # folder, and says nothing at all about which build it is. VERSION at the repo
 # root is the single source of truth, and dev.sh and the Makefile derive the
 # same name from the same file.
-APK_NAME="${APK_NAME:-SilksongAndroid-$VERSION_NAME.apk}"
+APK_NAME="${APK_NAME:-SilksongLauncher-$VERSION_NAME.apk}"
 
 if [[ -z "${VERSION_CODE:-}" ]]; then
     _core="${VERSION_NAME%%-*}"
@@ -211,7 +211,7 @@ step_5_apk_shell() {
         <activity android:name="dev.silksong.launcher.SetupActivity"
             android:exported="true" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            android:theme="@style/Theme.SilksongLauncher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -220,27 +220,27 @@ step_5_apk_shell() {
         <activity android:name="dev.silksong.launcher.LauncherActivity"
             android:exported="false" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+            android:theme="@style/Theme.SilksongLauncher" />
         <activity android:name="dev.silksong.launcher.LoginActivity"
             android:exported="false" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+            android:theme="@style/Theme.SilksongLauncher" />
         <activity android:name="dev.silksong.launcher.GogLoginActivity"
             android:exported="false" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+            android:theme="@style/Theme.SilksongLauncher" />
         <activity android:name="dev.silksong.launcher.SettingsActivity"
             android:exported="false" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+            android:theme="@style/Theme.SilksongLauncher" />
         <activity android:name="dev.silksong.launcher.LogActivity"
             android:exported="false" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+            android:theme="@style/Theme.SilksongLauncher" />
         <activity android:name="dev.silksong.launcher.ModsActivity"
             android:exported="false" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+            android:theme="@style/Theme.SilksongLauncher" />
         <!--
           The two builder processes. See MonoService: the .NET runtime needs a
           process of its own, cannot be started twice in one, and a run
@@ -382,7 +382,7 @@ EOF
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">$APP_LABEL</string>
-    <string name="game_view_content_description">Game view</string>
+    <string name="game_view_content_description">游戏画面</string>
 </resources>
 EOF
 

@@ -268,8 +268,8 @@ object GogInstaller {
         } catch (e: Exception) {
             // SecurityException after the grant is lost, FileNotFoundException
             // after the file is: both mean "pick it again".
-            throw IOException("the installer could not be opened (${e.message}). Choose it again", e)
-        } ?: throw IOException("the installer could not be opened. Choose it again")
+            throw IOException("无法打开安装程序（${e.message}）。请重新选择", e)
+        } ?: throw IOException("无法打开安装程序。请重新选择")
         return ParcelFileDescriptor.AutoCloseInputStream(pfd).use { stream ->
             val channel = stream.channel
             try {
@@ -277,8 +277,8 @@ object GogInstaller {
                 channel.position(0)
             } catch (e: IOException) {
                 throw IOException(
-                    "that file can only be read from start to end, which is not enough to unpack it. " +
-                        "If it is in cloud storage, download it to this device first",
+                    "该文件只能从头到尾顺序读取，无法用于解包。" +
+                        "如果它位于云存储中，请先下载到本机。",
                     e,
                 )
             }
@@ -323,15 +323,14 @@ object GogInstaller {
         /** Why this is not an installer the port can be built from, or null. */
         fun problem(): String? {
             info?.productId?.let { id ->
-                if (id != PRODUCT_ID) return "that is the GOG installer for ${info.name}, not for Silksong"
+                if (id != PRODUCT_ID) return "这是 ${info.name} 的 GOG 安装程序，不是丝之歌的"
             }
-            if (files.isEmpty()) return "that file is not a GOG game installer"
+            if (files.isEmpty()) return "该文件不是 GOG 游戏安装程序"
             if (files.none { isLast(it.second) }) {
-                return "that installer has no \"${DepotFetcher.DATA_DIR}\" with a globalgamemanagers in it"
+                return "该安装程序里没有包含 globalgamemanagers 的 \"${DepotFetcher.DATA_DIR}\" 目录"
             }
             if (files.none { it.second == "UnityPlayer.so" }) {
-                return "that is not the Linux installer. This port is built from the Linux version " +
-                    "of Silksong, which GOG offers as a .sh file"
+                return "这不是 Linux 版安装程序。本移植基于丝之歌的 Linux 版本，GOG 提供的对应文件是 .sh 安装程序"
             }
             return null
         }
