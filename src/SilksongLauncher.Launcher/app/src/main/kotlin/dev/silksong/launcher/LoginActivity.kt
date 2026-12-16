@@ -27,6 +27,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -68,6 +69,7 @@ class LoginActivity : Activity() {
     private lateinit var rowGuard: View
     private lateinit var editGuard: EditText
     private lateinit var btnGuard: Button
+    private lateinit var chkGuardCode: CheckBox
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,6 +87,7 @@ class LoginActivity : Activity() {
         rowGuard = findViewById(R.id.row_guard)
         editGuard = findViewById(R.id.edit_guard)
         btnGuard = findViewById(R.id.btn_guard)
+        chkGuardCode = findViewById(R.id.chk_guard_code)
 
         btnCancel.setOnClickListener { cancelAndFinish() }
         btnSignIn.setOnClickListener { startCredentials() }
@@ -186,7 +189,13 @@ class LoginActivity : Activity() {
 
         authJob = scope.launch {
             try {
-                CredentialsAuth.run(s, username, password, DEVICE_NAME)
+                CredentialsAuth.run(
+                    s,
+                    username,
+                    password,
+                    DEVICE_NAME,
+                    preferGuardCode = chkGuardCode.isChecked,
+                )
                     .onEach { event -> handleCredentialsEvent(event) }
                     .catch { t ->
                         if (t is CancellationException) throw t
@@ -272,6 +281,10 @@ class LoginActivity : Activity() {
         btnQrRetry.visibility = View.GONE
         status.text = if (isNetworkFailure(t)) {
             getString(R.string.login_network_error)
+        } else if (isInvalidCredentials(t)) {
+            getString(R.string.login_error_invalid_credentials)
+        } else if (isRateLimited(t)) {
+            getString(R.string.login_error_rate_limit)
         } else {
             getString(R.string.login_status_error, t.message ?: t.javaClass.simpleName)
         }
@@ -290,6 +303,35 @@ class LoginActivity : Activity() {
         } else {
             getString(R.string.login_qr_error, t.message ?: t.javaClass.simpleName)
         }
+    }
+
+    /** Steam deliberately reports a bad username and a bad password the same way. */
+    private fun isInvalidCredentials(t: Throwable): Boolean {
+        var current: Throwable? = t
+        while (current != null) {
+            val message = current.message?.lowercase().orEmpty()
+            if (message.contains("invalidpassword") ||
+                message.contains("invalid password") ||
+                message.contains("accountnotfound") ||
+                message.contains("account not found") ||
+                message.contains("invalid username")
+            ) return true
+            current = current.cause
+        }
+        return false
+    }
+
+    private fun isRateLimited(t: Throwable): Boolean {
+        var current: Throwable? = t
+        while (current != null) {
+            val message = current.message?.lowercase().orEmpty()
+            if (message.contains("ratelimit") ||
+                message.contains("rate limit") ||
+                message.contains("too many")
+            ) return true
+            current = current.cause
+        }
+        return false
     }
 
     /** JavaSteam surfaces socket/TLS failures as generic runtime messages. */

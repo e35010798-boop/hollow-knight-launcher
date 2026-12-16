@@ -136,6 +136,17 @@
                 android:minHeight="0dp"
                 android:layout_marginBottom="8dp" />
 
+            <CheckBox
+                android:id="@+id/chk_guard_code"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="@string/login_guard_prefer"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp"
+                android:buttonTint="@color/hornet_red"
+                android:minHeight="0dp" />
+
             <!-- Steam Guard. Revealed only when Steam asks for a code. -->
             <LinearLayout
                 android:id="@+id/row_guard"

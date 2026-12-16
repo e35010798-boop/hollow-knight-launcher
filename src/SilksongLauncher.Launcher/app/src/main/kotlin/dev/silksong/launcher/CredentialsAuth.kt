@@ -7,10 +7,14 @@
 //
 // ── how Steam confirms it ───────────────────────────────────────────────────
 //
-// Almost every account with the mobile authenticator is confirmed by approving
-// a prompt in the Steam app, and that is all this asks for. There is no code
-// box in that case: the tap is the confirmation, and JavaSteam polls until it
-// arrives.
+// By default, almost every account with the mobile authenticator is confirmed
+// by approving a prompt in the Steam app, and that is all this asks for. There
+// is no code box in that case: the tap is the confirmation, and JavaSteam polls
+// until it arrives.
+//
+// The caller can explicitly opt into a typed Steam Guard code (preferGuardCode).
+// In that mode acceptDeviceConfirmation() returns false, so JavaSteam falls
+// through to the code branch and the UI shows its Steam Guard box.
 //
 // This is a decision made through IAuthenticator, and it is one-way.
 // AuthSession.pollingWaitForResult asks acceptDeviceConfirmation() and commits:
@@ -19,16 +23,15 @@
 //   * false → fall through to handleCodeAuth, which AWAITS a code and never
 //             polls -- so tapping Approve in the app does nothing, forever.
 //
-// It answers true. An earlier version answered false, on the reasoning that the
-// QR code on the same screen already covered "approve it on your phone", and
-// the result was exactly the second bullet: the prompt arrived on the phone,
-// approving it changed nothing, and the code had to be typed anyway.
+// By default it answers true. An earlier version answered false always, on the
+// reasoning that the QR code on the same screen already covered "approve it on
+// your phone", and the result was exactly the second bullet: the prompt arrived
+// on the phone, approving it changed nothing, and the code had to be typed
+// anyway.
 //
-// A code is still handled, because some accounts are offered nothing else --
-// an email-guarded account never reaches the polling branch, and JavaSteam asks
-// for the code the ordinary way. That is the only case in which the code box
-// appears, because it is the only case in which it is the way in rather than an
-// extra thing to read.
+// A code is also handled when an account is offered nothing else -- an
+// email-guarded account never reaches the polling branch, and JavaSteam asks
+// for the code the ordinary way.
 
 package dev.silksong.launcher
 
@@ -84,6 +87,7 @@ object CredentialsAuth {
         username: String,
         password: String,
         deviceName: String,
+        preferGuardCode: Boolean = false,
     ): Flow<Event> = flow {
         session.connectAndWait()
 
@@ -104,9 +108,13 @@ object CredentialsAuth {
                 previousCodeWasIncorrect: Boolean,
             ): CompletableFuture<String> = ask(CodeKind.Email, email, previousCodeWasIncorrect)
 
-            /** See the header: true, so the phone tap is actually watched for. */
+            /**
+             * Default is to watch for the phone tap. When the user explicitly
+             * asks for a typed Steam Guard code, decline this branch so
+             * JavaSteam falls through to getDeviceCode() instead.
+             */
             override fun acceptDeviceConfirmation(): CompletableFuture<Boolean> =
-                CompletableFuture.completedFuture(true)
+                CompletableFuture.completedFuture(!preferGuardCode)
 
             private fun ask(
                 kind: CodeKind,
