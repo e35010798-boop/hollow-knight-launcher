@@ -3,12 +3,16 @@ package dev.silksong.shell;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.hardware.input.InputManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.View;
 import android.widget.FrameLayout;
 
 import com.unity3d.player.IUnityPlayerLifecycleEvents;
@@ -39,13 +43,16 @@ import com.unity3d.player.UnityPlayerForActivityOrService;
 //     downloads (see SilksongApp and UnityDex). They are on the compile
 //     classpath here and nowhere in the shipped dex, which is exactly the
 //     distinction that matters.
-public class PlayerActivity extends Activity implements IUnityPlayerLifecycleEvents
+public class PlayerActivity extends Activity
+    implements IUnityPlayerLifecycleEvents, InputManager.InputDeviceListener
 {
     // Name fixed by the engine's native code. Do not rename.
     protected UnityPlayerForActivityOrService mUnityPlayer;
     private SecondaryDisplay secondaryDisplay;
     private FrameLayout root;
     private TouchControlsView controls;
+    private InputManager inputManager;
+    private boolean gamepadWatcherRegistered;
 
     @Override protected void onCreate(Bundle savedInstanceState)
     {
@@ -74,6 +81,7 @@ public class PlayerActivity extends Activity implements IUnityPlayerLifecycleEve
             root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if (r - l != or - ol || b - t != ob - ot) loadControls();
             });
+            startGamepadWatcher();
         }
 
         setContentView(root);
@@ -88,6 +96,68 @@ public class PlayerActivity extends Activity implements IUnityPlayerLifecycleEve
         controls.setLayout(ControlsLayout.load(this, ControlsLayout.PROFILE_NORMAL,
             root.getWidth(), root.getHeight(), null));
     }
+
+    /**
+     * Physical controllers win over the on-screen pad. Android reports both
+     * Bluetooth and wired controllers as input devices with a gamepad or
+     * joystick source, so one listener covers either connection. This is
+     * deliberately silent: no setting or status is shown outside the game,
+     * and the launcher's touch-controls preference is left untouched.
+     */
+    private void startGamepadWatcher()
+    {
+        if (controls == null) return;
+        inputManager = (InputManager) getSystemService(INPUT_SERVICE);
+        if (inputManager == null) return;
+        inputManager.registerInputDeviceListener(this, new Handler(getMainLooper()));
+        gamepadWatcherRegistered = true;
+        syncGamepadVisibility();
+    }
+
+    private void syncGamepadVisibility()
+    {
+        if (controls == null) return;
+        if (hasPhysicalGamepad())
+        {
+            if (controls.getVisibility() != View.GONE)
+            {
+                controls.releaseAll();
+                controls.setVisibility(View.GONE);
+            }
+        }
+        else if (controls.getVisibility() != View.VISIBLE)
+        {
+            controls.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private boolean hasPhysicalGamepad()
+    {
+        if (inputManager == null) return false;
+        int[] ids = inputManager.getInputDeviceIds();
+        if (ids == null) return false;
+        for (int id : ids)
+        {
+            InputDevice device = inputManager.getInputDevice(id);
+            if (device == null || device.isVirtual()) continue;
+            // Xiaomi exposes a system uinput device as KEYBOARD|GAMEPAD even
+            // with no controller attached. It reports IsExternal=false. Only
+            // external (Bluetooth / USB / OTG) devices count, and uinput
+            // vendor devices are never physical controllers.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !device.isExternal()) continue;
+            String name = device.getName();
+            if (name != null && name.startsWith("uinput-")) continue;
+            int sources = device.getSources();
+            if ((sources & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                || (sources & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
+                return true;
+        }
+        return false;
+    }
+
+    @Override public void onInputDeviceAdded(int deviceId) { syncGamepadVisibility(); }
+    @Override public void onInputDeviceRemoved(int deviceId) { syncGamepadVisibility(); }
+    @Override public void onInputDeviceChanged(int deviceId) { syncGamepadVisibility(); }
 
     /** Sends an on-screen button as a keyboard event to Unity's legacy input. */
     private void injectKey(int keyCode, boolean down)
@@ -104,6 +174,11 @@ public class PlayerActivity extends Activity implements IUnityPlayerLifecycleEve
 
     @Override protected void onDestroy()
     {
+        if (inputManager != null && gamepadWatcherRegistered)
+        {
+            inputManager.unregisterInputDeviceListener(this);
+            gamepadWatcherRegistered = false;
+        }
         if (controls != null) controls.releaseAll();
         // Before super: the player tears down the native side, and the
         // Activity is still fully alive for that.
@@ -140,6 +215,7 @@ public class PlayerActivity extends Activity implements IUnityPlayerLifecycleEve
     @Override protected void onResume()
     {
         super.onResume();
+        syncGamepadVisibility();
         if (mUnityPlayer != null) mUnityPlayer.onResume();
     }
 

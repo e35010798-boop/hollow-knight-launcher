@@ -4,6 +4,7 @@
 package dev.silksong.shell;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -106,6 +107,11 @@ public class ControlsEditorActivity extends Activity
 
         Button cancel = makeButton("取消", 0xFF3A3340);
         cancel.setOnClickListener(v -> finish());
+        Button reset = makeButton("重置", 0xFF3A3340);
+        reset.setOnClickListener(v -> confirmReset());
+        LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        resetLp.leftMargin = dp(6);
         TextView title = new TextView(this);
         title.setText("调整手柄布局与大小");
         title.setTextColor(Color.WHITE);
@@ -125,6 +131,7 @@ public class ControlsEditorActivity extends Activity
             finish();
         });
         row1.addView(cancel);
+        row1.addView(reset, resetLp);
         row1.addView(title, titleLp);
         row1.addView(done);
 
@@ -161,6 +168,22 @@ public class ControlsEditorActivity extends Activity
         bar.addView(row1);
         bar.addView(row2);
         return bar;
+    }
+
+    private void confirmReset()
+    {
+        if (view == null || view.getLayout() == null) return;
+        new AlertDialog.Builder(this)
+            .setTitle("重置手柄布局")
+            .setMessage("把按键位置和大小恢复默认？点“完成”后保存。")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("重置", (dialog, which) -> {
+                view.getLayout().reset();
+                view.select(null);
+                view.invalidate();
+                Toast.makeText(this, "已恢复默认布局，点“完成”保存", Toast.LENGTH_SHORT).show();
+            })
+            .show();
     }
 
     private void resizeSelected(float factor)
