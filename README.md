@@ -13,6 +13,7 @@
 - 首次在手机上构建原生版本（约 20–30 分钟，以骁龙 8 Gen 2 为参考），之后直接启动
 - 中文界面与暗色卡片式首页；Steam / GOG 云存档；存档 zip 导入导出
 - 支持 BepInEx 5 模组（Beta）
+- 屏幕虚拟手柄：无需实体手柄即可触控游玩
 - 需要 Android 8+ / arm64，并自备正版游戏；APK 不含游戏本体、Unity 引擎或任何游戏资源
 
 **当前版本下载：** [GitHub Releases v1.0.5](https://github.com/e35010798-boop/silksong-launcher/releases/tag/v1.0.5)
@@ -155,6 +156,7 @@ silksong/                          ← 选择这一层
 本 Fork 在上游基础上增加了：
 
 - 简体中文界面和暗色 Amethyst 风格卡片式布局
+- 屏幕虚拟手柄（默认开启，可在设置关闭）：使用社区开源项目 `BilVaD1/SilksongAndroidFold`（MIT）现成的触控层和内置键位，按键映射到游戏的 PC 默认键盘键位；按钮为该项目现有的极简半透明样式，不含游戏美术素材
 - 首页「存档传输」：本地存档 zip 导入导出
 - 自动云同步默认开启
 - Steam 二维码在后台线程生成；网络失败时提供中文提示和重试按钮

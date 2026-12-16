@@ -47,6 +47,7 @@ class SettingsActivity : Activity() {
     private lateinit var spPerfOverlay: Spinner
     private lateinit var swSkipIntro: Switch
     private lateinit var swDualScreen: Switch
+    private lateinit var swTouchControls: Switch
     private lateinit var swShowTopHud: Switch
     private lateinit var swWideAspect: Switch
     private lateinit var swDirectPresent: Switch
@@ -64,6 +65,7 @@ class SettingsActivity : Activity() {
         spPerfOverlay = findViewById(R.id.sp_perf_overlay)
         swSkipIntro = findViewById(R.id.sw_skip_intro)
         swDualScreen = findViewById(R.id.sw_dual_screen)
+        swTouchControls = findViewById(R.id.sw_touch_controls)
         swShowTopHud = findViewById(R.id.sw_show_top_hud)
         swWideAspect = findViewById(R.id.sw_wide_aspect)
         swDirectPresent = findViewById(R.id.sw_direct_present)
@@ -79,6 +81,7 @@ class SettingsActivity : Activity() {
         spPerfOverlay.setSelection(settings.perfOverlayMode.ordinal, false)
         swSkipIntro.isChecked = settings.skipIntro
         swDualScreen.isChecked = settings.dualScreen
+        swTouchControls.isChecked = settings.touchControls
         swShowTopHud.isChecked = settings.showTopHud
         swShowTopHud.isEnabled = swDualScreen.isChecked
         swWideAspect.isChecked = settings.wideAspect
@@ -120,6 +123,10 @@ class SettingsActivity : Activity() {
             settings.dualScreen = checked
             swShowTopHud.isEnabled = checked
             LauncherLog.log("Settings: dual screen → $checked (next game launch; requires DualScreen build)")
+        }
+        swTouchControls.setOnCheckedChangeListener { _, checked ->
+            settings.touchControls = checked
+            LauncherLog.log("Settings: on-screen controls → $checked (next game launch)")
         }
         swShowTopHud.setOnCheckedChangeListener { _, checked ->
             settings.showTopHud = checked

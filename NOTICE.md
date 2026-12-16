@@ -54,6 +54,7 @@ A copy of the Apache License 2.0 is at
   beside the assemblies, in `assets/mono-bcl/`.
 * **JavaSteam** and **JavaSteam Depot Downloader** — Copyright (c) Lossy and
   JavaSteam contributors
+* **BilVaD1/SilksongAndroidFold** — on-screen controls (`TouchControlsView`, `ControlsLayout`, `ShellSettings`, `TabletopGeometry` and the `PlayerActivity` integration) adapted under the MIT License. Copyright (c) BilVaD1 contributors.
 * **AssetsTools.NET** — Copyright (c) nesrak1
 * **Mono.Cecil** — Copyright (c) Jb Evain
 * **AssetRipper.Primitives** — Copyright (c) AssetRipper contributors

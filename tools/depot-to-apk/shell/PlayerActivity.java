@@ -4,9 +4,12 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.InputDevice;
+import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.widget.FrameLayout;
 
 import com.unity3d.player.IUnityPlayerLifecycleEvents;
 import com.unity3d.player.UnityPlayerForActivityOrService;
@@ -41,6 +44,8 @@ public class PlayerActivity extends Activity implements IUnityPlayerLifecycleEve
     // Name fixed by the engine's native code. Do not rename.
     protected UnityPlayerForActivityOrService mUnityPlayer;
     private SecondaryDisplay secondaryDisplay;
+    private FrameLayout root;
+    private TouchControlsView controls;
 
     @Override protected void onCreate(Bundle savedInstanceState)
     {
@@ -50,13 +55,56 @@ public class PlayerActivity extends Activity implements IUnityPlayerLifecycleEve
         // has to be in place first -- the staged libraries, the data package --
         // is done by GameActivity before it calls up into here.
         secondaryDisplay = new SecondaryDisplay(this);
+        java.util.Map<String, String> settings = ShellSettings.read(this);
         mUnityPlayer = new UnityPlayerForActivityOrService(this, this);
-        setContentView(mUnityPlayer.getFrameLayout());
-        mUnityPlayer.getFrameLayout().requestFocus();
+        FrameLayout game = mUnityPlayer.getFrameLayout();
+        root = new FrameLayout(this);
+        root.addView(game, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        if (ShellSettings.bool(settings, ShellSettings.TOUCH_CONTROLS, false))
+        {
+            // The on-screen controls come from BilVaD1/SilksongAndroidFold
+            // (MIT): the built-in key layout follows the game's PC default
+            // keyboard bindings, so no new control mapping is invented here.
+            controls = new TouchControlsView(this);
+            controls.setKeySink(this::injectKey);
+            root.addView(controls, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (r - l != or - ol || b - t != ob - ot) loadControls();
+            });
+        }
+
+        setContentView(root);
+        game.requestFocus();
+        if (controls != null) root.post(this::loadControls);
+    }
+
+    /** Re-reads the built-in layout after the window has a real size. */
+    private void loadControls()
+    {
+        if (controls == null || root.getWidth() <= 0 || root.getHeight() <= 0) return;
+        controls.setLayout(ControlsLayout.load(this, ControlsLayout.PROFILE_NORMAL,
+            root.getWidth(), root.getHeight(), null));
+    }
+
+    /** Sends an on-screen button as a keyboard event to Unity's legacy input. */
+    private void injectKey(int keyCode, boolean down)
+    {
+        if (mUnityPlayer == null) return;
+        long now = SystemClock.uptimeMillis();
+        KeyEvent event = new KeyEvent(now, now,
+            down ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP,
+            keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
+            KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_KEEP_TOUCH_MODE,
+            InputDevice.SOURCE_KEYBOARD);
+        mUnityPlayer.injectEvent(event);
     }
 
     @Override protected void onDestroy()
     {
+        if (controls != null) controls.releaseAll();
         // Before super: the player tears down the native side, and the
         // Activity is still fully alive for that.
         if (secondaryDisplay != null) secondaryDisplay.onDestroy();
@@ -97,6 +145,7 @@ public class PlayerActivity extends Activity implements IUnityPlayerLifecycleEve
 
     @Override protected void onPause()
     {
+        if (controls != null) controls.releaseAll();
         super.onPause();
         if (mUnityPlayer != null) mUnityPlayer.onPause();
     }
@@ -119,6 +168,7 @@ public class PlayerActivity extends Activity implements IUnityPlayerLifecycleEve
     @Override public void onWindowFocusChanged(boolean hasFocus)
     {
         super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus && controls != null) controls.releaseAll();
         if (mUnityPlayer != null) mUnityPlayer.windowFocusChanged(hasFocus);
     }
 

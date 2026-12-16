@@ -92,6 +92,17 @@ class SettingsStore(context: Context) {
         set(value) { prefs.edit().putBoolean(KEY_DUAL_SCREEN, value).apply() }
 
     /**
+     * On-screen controls: translated to key events by the shell's
+     * TouchControlsView so the game sees its normal PC keyboard bindings.
+     * The implementation and built-in layout are from
+     * BilVaD1/SilksongAndroidFold (MIT). Defaults ON for this fork, and the
+     * change takes effect on the next game launch.
+     */
+    var touchControls: Boolean
+        get() = prefs.getBoolean(KEY_TOUCH_CONTROLS, true)
+        set(value) { prefs.edit().putBoolean(KEY_TOUCH_CONTROLS, value).apply() }
+
+    /**
      * Also keep the original health / crest / silk / equipped-tool HUD on the main screen
      * while dual-screen rendering is active. Defaults OFF and is exported
      * for the next game launch. Has no effect without a working second screen.
@@ -165,6 +176,7 @@ class SettingsStore(context: Context) {
                 .append(if (perf == PerfOverlayMode.MINIMAL) MODE_MINIMAL else MODE_DETAILED).append('\n')
             append(KEY_SKIP_INTRO).append('=').append(skipIntro).append('\n')
             append(KEY_DUAL_SCREEN).append('=').append(dualScreen).append('\n')
+            append(KEY_TOUCH_CONTROLS).append('=').append(touchControls).append('\n')
             append(KEY_SHOW_TOP_HUD).append('=').append(showTopHud).append('\n')
             append(KEY_WIDE_ASPECT).append('=').append(wideAspect).append('\n')
             append(KEY_DIRECT_PRESENT).append('=').append(directPresent).append('\n')
@@ -196,6 +208,7 @@ class SettingsStore(context: Context) {
         const val MODE_DETAILED = "detailed"
         const val KEY_SKIP_INTRO = "skip_intro"
         const val KEY_DUAL_SCREEN = "dualscreen_enabled"
+        const val KEY_TOUCH_CONTROLS = "touch_controls"
         const val KEY_SHOW_TOP_HUD = "dualscreen_show_top_hud"
         const val KEY_WIDE_ASPECT = "wide_aspect"
         const val KEY_DIRECT_PRESENT = "direct_present"
