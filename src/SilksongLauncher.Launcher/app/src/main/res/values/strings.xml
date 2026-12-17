@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Visible in the app drawer. Overrides the Unity-set label. -->
-    <string name="launcher_app_name">丝之歌启动器</string>
+    <string name="launcher_app_name">空洞骑士启动器</string>
 
-    <string name="launcher_title">丝之歌</string>
+    <string name="launcher_title">空洞骑士</string>
     <string name="launcher_status_idle">就绪。</string>
     <string name="launcher_status_starting">正在启动游戏…</string>
     <string name="launcher_status_error">无法启动游戏：%1$s</string>
@@ -32,7 +32,7 @@
     <string name="home_signed_out">未登录 Steam / GOG</string>
     <string name="home_signed_in_as">已登录：%1$s</string>
     <string name="home_card_game_title">开始游戏</string>
-    <string name="home_card_game_subtitle">Hollow Knight: Silksong · Android 原生构建</string>
+    <string name="home_card_game_subtitle">Hollow Knight · Android 原生构建</string>
     <string name="home_card_game_note">由你自己的电脑游戏文件在本机构建为原生 ARM64 版本。</string>
     <string name="home_card_account_title">Steam 与云存档</string>
     <string name="home_card_account_subtitle">登录 Steam 或 GOG 后，可下载游戏并同步云存档。</string>
@@ -80,10 +80,10 @@
     <string name="settings_skip_intro_subtitle">直接进入主菜单。</string>
 
     <string name="settings_clear_build">重置并重新移植</string>
-    <string name="settings_clear_build_subtitle">从零重新构建游戏，或在丝之歌更新后使用新文件重建。存档和 Steam/GOG 登录会保留。</string>
+    <string name="settings_clear_build_subtitle">从零重新构建游戏，或在空洞骑士更新后使用新文件重建。存档和 Steam/GOG 登录会保留。</string>
     <string name="settings_clear_build_title">重置并重新移植？</string>
     <string name="settings_clear_build_message">会删除已移植的游戏并重置所有设置，然后重新构建（约 20–30 分钟）。\n\n存档和 Steam/GOG 登录会保留。</string>
-    <string name="settings_clear_build_remove_files">同时删除游戏文件\n（更新丝之歌时勾选）</string>
+    <string name="settings_clear_build_remove_files">同时删除游戏文件\n（更新空洞骑士时勾选）</string>
     <string name="settings_clear_build_confirm">重置并重新移植</string>
     <string name="settings_clear_build_working">正在重置…</string>
     <string name="settings_clear_build_failed">重置失败：%1$s</string>

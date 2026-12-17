@@ -62,7 +62,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 object CloudSync {
 
-    // Hollow Knight: Silksong. Same as the .NET launcher.
+    // Hollow Knight. Same as the .NET launcher.
     const val APP_ID = 1030300
 
     // Cloud transfers are latency-bound: every file is its own

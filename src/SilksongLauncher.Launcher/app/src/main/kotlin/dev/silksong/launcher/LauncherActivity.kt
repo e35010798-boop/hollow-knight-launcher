@@ -1109,7 +1109,7 @@ class LauncherActivity : Activity() {
         android.app.AlertDialog.Builder(this)
             .setTitle("游戏文件缺失")
             .setMessage(
-                "丝之歌每次启动都会从游戏文件中读取内容，而这些文件已经不在本机上，所以游戏无法启动。\n\n" +
+                "空洞骑士每次启动都会从游戏文件中读取内容，而这些文件已经不在本机上，所以游戏无法启动。\n\n" +
                     "请重新从 Steam 下载游戏文件，或选择一个包含这些文件的文件夹。工具和引擎仍然保留，" +
                     "所以不会像第一次那样久。",
             )

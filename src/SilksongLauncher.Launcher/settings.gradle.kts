@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "silksong-launcher"
+rootProject.name = "hollow-knight-launcher"
 include(":app")

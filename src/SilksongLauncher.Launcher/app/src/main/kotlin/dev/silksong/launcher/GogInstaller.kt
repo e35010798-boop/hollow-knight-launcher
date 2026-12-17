@@ -47,7 +47,7 @@ import java.util.zip.CRC32
 
 object GogInstaller {
 
-    /** Hollow Knight: Silksong on GOG. */
+    /** Hollow Knight on GOG. */
     const val PRODUCT_ID = "1558393671"
 
     /** Where the game is inside the installer's ZIP. */
@@ -323,14 +323,14 @@ object GogInstaller {
         /** Why this is not an installer the port can be built from, or null. */
         fun problem(): String? {
             info?.productId?.let { id ->
-                if (id != PRODUCT_ID) return "这是 ${info.name} 的 GOG 安装程序，不是丝之歌的"
+                if (id != PRODUCT_ID) return "这是 ${info.name} 的 GOG 安装程序，不是空洞骑士的"
             }
             if (files.isEmpty()) return "该文件不是 GOG 游戏安装程序"
             if (files.none { isLast(it.second) }) {
                 return "该安装程序里没有包含 globalgamemanagers 的 \"${DepotFetcher.DATA_DIR}\" 目录"
             }
             if (files.none { it.second == "UnityPlayer.so" }) {
-                return "这不是 Linux 版安装程序。本移植基于丝之歌的 Linux 版本，GOG 提供的对应文件是 .sh 安装程序"
+                return "这不是 Linux 版安装程序。本移植基于空洞骑士的 Linux 版本，GOG 提供的对应文件是 .sh 安装程序"
             }
             return null
         }

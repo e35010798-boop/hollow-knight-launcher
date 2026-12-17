@@ -112,6 +112,13 @@ class SetupActivity : Activity() {
         private const val REQ_STORAGE = 3
         private const val REQ_PICK_INSTALLER = 4
         private const val REQ_GOG_LOGIN = 5
+
+        /**
+         * Hollow Knight stage 1 only: download the Windows PC files from
+         * Steam, then stop before the old Silksong build pipeline runs.
+         * Remove this once the Dual Souls backend is wired in.
+         */
+        private const val HK_DOWNLOAD_ONLY = true
     }
 
     private lateinit var header: TextView
@@ -340,7 +347,7 @@ class SetupActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        header = text("丝之歌启动器", 30f, Color.WHITE, bold = true)
+        header = text("空洞骑士启动器", 30f, Color.WHITE, bold = true)
         root.addView(header)
         // "Step 2 of 3" -- present only while something is running.
         stepLabel = text("", 12f, Color.parseColor("#E7B1B6"), bold = true).apply {
@@ -549,7 +556,7 @@ class SetupActivity : Activity() {
             // Signed in to GOG and the library checked: this is what the next
             // port does, whatever copy of the game is already here.
             readyToPortGog -> {
-                status.text = message ?: "可以开始移植丝之歌"
+                status.text = message ?: "可以开始移植空洞骑士"
                 detail.text = portingDetail(
                     "首先会从你的 GOG 游戏库下载游戏的 Linux 安装程序（约 2.5 GB），并解包进应用。" +
                         "过程中需要约 11 GB 可用空间，完成后占用约 8.5 GB。\n\n",
@@ -561,7 +568,7 @@ class SetupActivity : Activity() {
             // Ahead of any copy of the game already found: picking an installer
             // is choosing it over that one.
             installerChosen -> {
-                status.text = message ?: "可以开始移植丝之歌"
+                status.text = message ?: "可以开始移植空洞骑士"
                 detail.text = portingDetail(
                     "首先会把所选 GOG 安装程序中的游戏文件解包进应用，需要约 8.5 GB 可用空间。" +
                         "安装程序不会被改动，移植完成后应用也不再需要它。\n\n",
@@ -579,7 +586,7 @@ class SetupActivity : Activity() {
             foreign != null -> {
                 val (where, build) = foreign
                 noteWrongBuild(where, build)
-                status.text = "这是丝之歌的 ${build.label} 版本"
+                status.text = "这是空洞骑士的 ${build.label} 版本"
                 detail.text = "找到的位置：\n${where.absolutePath}\n\n" +
                     "本次移植基于 Linux 版本，depot 为 ${DepotFetcher.DEPOT_ID}。" +
                     "请在 Steam 中安装 Linux 版 Silksong，或使用 DepotDownloader 下载该 depot，" +
@@ -607,7 +614,7 @@ class SetupActivity : Activity() {
                 secondary.visibility = View.VISIBLE
             }
             readyToPort || haveGame -> {
-                status.text = message ?: "可以开始移植丝之歌"
+                status.text = message ?: "可以开始移植空洞骑士"
                 // A Steam download lands in the app; a folder the user chose is
                 // copied there first.
                 val copying = !readyToPort && depotDir?.let { DepotCopy.isNeeded(this, it) } == true
@@ -628,7 +635,7 @@ class SetupActivity : Activity() {
                 secondary.visibility = View.VISIBLE
             }
             else -> {
-                status.text = message ?: "你的丝之歌游戏文件在哪里？"
+                status.text = message ?: "你的空洞骑士游戏文件在哪里？"
                 detail.text = "登录 Steam 或 GOG 直接下载，或手动提供：包含游戏 Linux 文件的文件夹，" +
                     "或从 GOG 下载的 Linux 安装程序（.sh）。\n\n" +
                     "把文件复制到\n${depotDir?.absolutePath ?: "外部存储"}\n也可以。"
@@ -649,7 +656,7 @@ class SetupActivity : Activity() {
 
     /** What "开始移植" leads to, with [first] said before the rest. */
     private fun portingDetail(first: String): String =
-        "接下来会在这台设备上把丝之歌移植到 Android。\n\n" + first +
+        "接下来会在这台设备上把空洞骑士移植到 Android。\n\n" + first +
             "过程中会下载一些辅助工具，因此运行时需要联网。\n\n" +
             "以骁龙 8 Gen 2 为参考大约需要 20–30 分钟，具体取决于网速。运行期间请保持应用在前台。"
 
@@ -684,7 +691,7 @@ class SetupActivity : Activity() {
         // The heading says what the app is doing, not what it is called: this
         // screen is on for half an hour and "Silksong" alone reads as an idle
         // title screen rather than work in progress.
-        header.text = if (running) "正在移植丝之歌" else "丝之歌启动器"
+        header.text = if (running) "正在移植空洞骑士" else "空洞骑士启动器"
         if (!running) return
         stepLabel.text = "第 $stepNumber 步 / 共 $stepCount 步"
         status.text = stepTitle.ifEmpty { sub }
@@ -882,7 +889,7 @@ class SetupActivity : Activity() {
     private suspend fun checkGogLibrary() {
         if (!GogApi.owns(this, GogInstaller.PRODUCT_ID)) {
             LauncherLog.log("gog: the account does not own Silksong")
-            say("这个 GOG 账号没有《Hollow Knight: Silksong》。")
+            say("这个 GOG 账号没有《Hollow Knight》。")
             return
         }
         LauncherLog.log("gog: the account owns Silksong")
@@ -1420,6 +1427,11 @@ class SetupActivity : Activity() {
                     // built from the previous ones still counts.
                     withContext(Dispatchers.IO) { BuildReset.clearGameDerived(out) }
                 }
+                if (HK_DOWNLOAD_ONLY) {
+                    setBusy(false, "空洞骑士 PC 文件已下载完成（测试版）", 1f, "")
+                    LauncherLog.log("hk: download-only stage finished")
+                    return@launch
+                }
                 if (copyTo != null) {
                     setStep(1, "正在把游戏文件复制进应用")
                     // First, not after: nothing built from the old files
@@ -1547,7 +1559,7 @@ class SetupActivity : Activity() {
                 }
 
                 // ── Step 3: building ──────────────────────────────────────
-                setStep(buildStep, "正在构建丝之歌")
+                setStep(buildStep, "正在构建空洞骑士")
                 if (!PackageCompiler.isPresent(out)) {
                     PackageCompiler.compile(unity, depot, this@SetupActivity, out).collect { setBusy(true, it.step, it.fraction, it.detail) }
                 }

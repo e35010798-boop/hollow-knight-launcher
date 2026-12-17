@@ -42,8 +42,8 @@ OUT="${OUT:-$BUILD_ROOT/depot-apk}"
 APK_DIR="${APK_DIR:-$REPO_ROOT/build}"
 STEPS="${STEPS:-5,6}"
 
-PKG="${PKG:-dev.silksong.launcher}"
-APP_LABEL="${APP_LABEL:-丝之歌启动器}"
+PKG="${PKG:-dev.hollowknight.launcher}"
+APP_LABEL="${APP_LABEL:-空洞骑士启动器}"
 # The version the engine reports, which every serialized file is normalised to:
 # the game's files may carry another (the game before its 6000.0.61f1 update
 # was stamped with an internal 6000.0.50f1 branch, and is built with
@@ -123,7 +123,7 @@ fi
 # folder, and says nothing at all about which build it is. VERSION at the repo
 # root is the single source of truth, and dev.sh and the Makefile derive the
 # same name from the same file.
-APK_NAME="${APK_NAME:-SilksongLauncher-$VERSION_NAME.apk}"
+APK_NAME="${APK_NAME:-HollowKnightLauncher-$VERSION_NAME.apk}"
 
 if [[ -z "${VERSION_CODE:-}" ]]; then
     _core="${VERSION_NAME%%-*}"

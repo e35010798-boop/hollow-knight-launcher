@@ -96,7 +96,7 @@ object GogFetcher {
 
         send(DepotCopy.Progress(STEP, -1f, "checking your GOG library"))
         if (!GogApi.owns(context, GogInstaller.PRODUCT_ID)) {
-            throw IOException("this GOG account does not own Hollow Knight: Silksong")
+            throw IOException("this GOG account does not own Hollow Knight")
         }
         val installer = pick(GogApi.installers(context, GogInstaller.PRODUCT_ID))
             ?: throw IOException("GOG offers no Linux installer for Silksong")

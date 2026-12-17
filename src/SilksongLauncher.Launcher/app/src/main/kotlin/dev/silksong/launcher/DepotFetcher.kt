@@ -35,21 +35,21 @@ import java.util.concurrent.atomic.AtomicReference
 
 object DepotFetcher {
 
-    /** Hollow Knight: Silksong. */
-    const val APP_ID = 1030300
+    /** Hollow Knight (1.5.12620 "Voidheart"). */
+    const val APP_ID = 367520
 
     /**
-     * The Linux depot.
+     * The Windows depot.
      *
-     * The port is built around the Linux build specifically: its shaders carry
-     * a Vulkan slice that Android can load once retargeted, and its assemblies
-     * are what the IL2CPP converter is fed. The Windows depot would need a
-     * different path for both.
+     * Hollow Knight's Android port (Dual Souls) rebuilds from the Windows
+     * game data, not the Linux build. The Steam depot has to be selected
+     * explicitly because the host is Android, which Steam does not ship a
+     * depot for.
      */
-    const val DEPOT_ID = 1030303
+    const val DEPOT_ID = 367521
 
-    /** The depot's own layout, and what the build pipeline looks for. */
-    const val DATA_DIR = "Hollow Knight Silksong_Data"
+    /** The depot's own layout, and what the port looks for. */
+    const val DATA_DIR = "hollow_knight_Data"
 
     private const val BRANCH = "public"
 
@@ -239,7 +239,7 @@ object DepotFetcher {
                             // Without this the downloader picks the depots for
                             // the platform it is running on, which here is
                             // Android and is not a platform this game ships.
-                            os = "linux",
+                            os = "windows",
                             depot = listOf(DEPOT_ID),
                         )
                     )

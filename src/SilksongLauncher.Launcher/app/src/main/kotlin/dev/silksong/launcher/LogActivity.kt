@@ -248,7 +248,7 @@ class LogActivity : Activity() {
         val body = sendable()
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "丝之歌启动器日志")
+            putExtra(Intent.EXTRA_SUBJECT, "空洞骑士启动器日志")
             putExtra(Intent.EXTRA_TEXT, body)
         }
         try {
@@ -263,7 +263,7 @@ class LogActivity : Activity() {
     private fun copy() {
         try {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("丝之歌启动器日志", sendable()))
+            clipboard.setPrimaryClip(ClipData.newPlainText("空洞骑士启动器日志", sendable()))
             Toast.makeText(this, "日志已复制", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
             Toast.makeText(this, "复制失败：${t.message}", Toast.LENGTH_LONG).show()
