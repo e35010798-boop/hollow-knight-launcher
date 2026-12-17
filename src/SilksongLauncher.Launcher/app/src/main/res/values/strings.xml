@@ -100,7 +100,7 @@
     <string name="settings_open_hk_backend">进入双魂后端</string>
     <string name="settings_open_hk_backend_subtitle">手动进入双魂 Hub，用于导入游戏、存档、皮肤和 Mod。正常启动游戏不会进入这里。</string>
     <string name="hk_compile_title">正在准备空洞骑士</string>
-    <string name="hk_compile_subtitle">游戏文件来自你的 Steam 库，在本机编译，不进入双魂 Hub。</string>
+    <string name="hk_compile_subtitle">游戏文件来自你的 Steam 库，在本机编译。</string>
     <string name="hk_compile_waiting">正在检查游戏文件和补丁…</string>
     <string name="hk_compile_done">游戏数据已准备好</string>
     <string name="hk_compile_start">开始游戏</string>
