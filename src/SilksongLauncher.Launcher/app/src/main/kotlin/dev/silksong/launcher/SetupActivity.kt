@@ -1428,8 +1428,9 @@ class SetupActivity : Activity() {
                     withContext(Dispatchers.IO) { BuildReset.clearGameDerived(out) }
                 }
                 if (HK_DOWNLOAD_ONLY && download != null) {
-                    setBusy(false, "空洞骑士 PC 文件已下载完成（测试版）", 1f, "")
-                    LauncherLog.log("hk: download-only stage finished")
+                    LauncherLog.log("hk: download finished; opening the compile screen")
+                    startActivity(Intent(this@SetupActivity, HkCompileActivity::class.java))
+                    finish()
                     return@launch
                 }
                 if (copyTo != null) {

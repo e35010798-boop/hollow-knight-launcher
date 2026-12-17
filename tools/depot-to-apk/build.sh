@@ -248,6 +248,10 @@ step_5_apk_shell() {
             android:exported="false" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:theme="@style/Theme.SilksongLauncher" />
+        <activity android:name="dev.silksong.launcher.HkCompileActivity"
+            android:exported="true" android:process=":launcher"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@style/Theme.SilksongLauncher" />
         <!-- The on-screen controls layout/size editor; opened from Settings by class name. -->
         <activity android:name="dev.silksong.shell.ControlsEditorActivity"
             android:exported="false" android:process=":launcher"

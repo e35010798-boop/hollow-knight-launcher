@@ -1,0 +1,29 @@
+{
+  "gameVersion": "1.5.12620",
+  "root": "Hollow Knight_Data",
+  "paths": [
+    "globalgamemanagers",
+    "globalgamemanagers.assets",
+    "resources.assets",
+    "sharedassets0.assets",
+    "Managed/Assembly-CSharp.dll",
+    "level0",
+    "resources.resource"
+  ],
+  "sizes": [
+    1623748,
+    598836,
+    30890200,
+    34500520,
+    3652608,
+    83952,
+    14525920
+  ],
+  "sourceBytes": 85875784,
+  "targetSize": 1095338033,
+  "targetSha256": "4530b48d40919a1397e9c8014ebb686f016202401e0fdb1ee2d2c35241e8b86e",
+  "patchName": "hk-android-gog.xdelta",
+  "patchSize": 924220540,
+  "installFiles": 1759,
+  "installBytes": 5180721756
+}
