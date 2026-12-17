@@ -39,10 +39,14 @@ class HkCompileActivity : Activity() {
         btnBack.setOnClickListener { finish() }
         btnRetry.setOnClickListener { startBuild() }
         btnStart.setOnClickListener {
-            SettingsStore(this).exportForGame(this)
+            // Route through the launcher so the same pre-launch cloud-save
+            // pull runs as for the normal Play button. CLEAR_TOP refreshes
+            // an existing home screen; without it there would be a second
+            // launcher instance above it.
             startActivity(
-                Intent().setClassName(packageName, "dev.silksong.shell.GameActivity")
-                    .putExtra("hk_auto_start", true)
+                Intent(this, LauncherActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .putExtra(LauncherActivity.EXTRA_LAUNCH_NOW, true)
             )
             finish()
         }

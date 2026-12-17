@@ -62,8 +62,9 @@ import java.util.concurrent.atomic.AtomicLong
 
 object CloudSync {
 
-    // Hollow Knight. Same as the .NET launcher.
-    const val APP_ID = 1030300
+    // Hollow Knight (Steam AppID). The save format is the same one the
+    // desktop game writes into Team Cherry/Hollow Knight.
+    const val APP_ID = 367520
 
     // Cloud transfers are latency-bound: every file is its own
     // begin/commit RPC pair plus a CDN round-trip, and Steam has no
@@ -84,8 +85,6 @@ object CloudSync {
      * to a different directory than the one the game reads is a bug
      * with no symptom until somebody loses a save.
      */
-    private const val SAVE_SUBDIR = SaveDir.SUBDIR
-
     /** Phases emitted by [pullItems] and [pushItems]. */
     sealed class Event {
         data class EnumeratingFiles(val message: String) : Event()
@@ -148,12 +147,13 @@ object CloudSync {
         context: Context,
         account: CloudAccount,
     ): PullAnalysis = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        requireSteam(account)
         val saveDir = saveDirFor(context)
         saveDir.mkdirs()
 
         account.open(context).use { store ->
             LauncherLog.log("Pull analyze: enumerating ${store.label} files…")
-            val cloudFiles = store.list()
+            val cloudFiles = store.list().filter { HkSaves.isCloudFile(it.basename) }
 
             val toDownload = mutableListOf<PullItem>()
             val conflicts = mutableListOf<PullItem>()
@@ -216,6 +216,7 @@ object CloudSync {
             send(Event.Complete(0, 0, 0))
             return@channelFlow
         }
+        requireSteam(account)
         val saveDir = saveDirFor(context)
         saveDir.mkdirs()
 
@@ -256,6 +257,12 @@ object CloudSync {
                     }
                 }
             }.joinAll()
+
+            // Hollow Knight loads the version-suffixed twin as well as the
+            // base file. A cloud entry set from another client may contain only
+            // one of the two; fill in the missing half now so a pulled save
+            // does not silently read as empty or old in-game.
+            runCatching { HkSaves.ensureVersionPairs(saveDir) }
 
             LauncherLog.log("Cloud pull (safe) done: ${ok.get()} ok, ${failed.get()} failed, ${totalBytes.get()} bytes")
             send(Event.Complete(ok.get(), failed.get(), totalBytes.get()))
@@ -327,13 +334,18 @@ object CloudSync {
         context: Context,
         account: CloudAccount,
     ): PushAnalysis = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        requireSteam(account)
         val saveDir = saveDirFor(context)
+        saveDir.mkdirs()
+        // The twin can be missing if a save came from a PC export or an older
+        // client; make sure what we read and upload is the pair the game needs.
+        runCatching { HkSaves.ensureVersionPairs(saveDir) }
         val locals = collectLocalSaveFiles(saveDir)
         LauncherLog.log("Push analyze: found ${locals.size} local save file(s) in ${saveDir.absolutePath}")
 
         account.open(context).use { store ->
             LauncherLog.log("Push analyze: enumerating ${store.label} files…")
-            val cloudFiles = store.list()
+            val cloudFiles = store.list().filter { HkSaves.isCloudFile(it.basename) }
 
             // Map cloud entries by basename. The store lists only the
             // root save folder, so basenames are unique 1:1 — desktop-only
@@ -344,23 +356,13 @@ object CloudSync {
             val conflicts = mutableListOf<PushItem>()
             val skipped = mutableListOf<String>()
 
-            val localBasenames = locals.map { it.name }.toSet()
-            // Cloud entries the local side no longer has — typically
-            // Silksong's rotated-out userN.dat.bakM backups. See
-            // PushAnalysis.toDelete kdoc.
-            //
-            // CRITICAL safety: only ever prune when we actually saw
-            // local files. An empty `locals` (external storage
-            // unmounted, app data wiped before a sync, the save dir
-            // not yet created…) would otherwise leave `localBasenames`
-            // empty, flag EVERY cloud entry as an orphan, and wipe the
-            // user's entire cloud save set. No visible local files →
-            // delete nothing.
-            val toDelete = if (locals.isEmpty()) {
-                emptyList()
-            } else {
-                cloudFiles.filter { it.basename !in localBasenames }
-            }
+            // Never delete cloud entries on a push for Hollow Knight. The
+            // Android install may legitimately hold only one or two slots while
+            // the Steam account has all four from a PC. Pruning "local missing"
+            // entries would silently destroy the other slots. Removing a slot
+            // from the phone therefore leaves the cloud copy in place until the
+            // user explicitly replaces or deletes it with the desktop client.
+            val toDelete = emptyList<CloudFile>()
 
             for (local in locals) {
                 val basename = local.name
@@ -416,6 +418,7 @@ object CloudSync {
             send(Event.Complete(0, 0, 0))
             return@channelFlow
         }
+        requireSteam(account)
 
         account.open(context).use { store ->
             val gate = Semaphore(MAX_PARALLEL_TRANSFERS)
@@ -517,31 +520,24 @@ object CloudSync {
         }
     }.flowOn(Dispatchers.IO)
 
-    private fun saveDirFor(context: Context): File = SaveDir.of(context)
+    /**
+     * This fork is Hollow Knight only. Steam is the cloud service the game
+     * uses; sending these files through the Silksong GOG store would corrupt
+     * the wrong game's cloud saves.
+     */
+    private fun requireSteam(account: CloudAccount) {
+        if (account !is CloudAccount.Steam) {
+            throw UnsupportedOperationException("空洞骑士目前只支持 Steam 云存档")
+        }
+    }
+
+    private fun saveDirFor(context: Context): File = HkSaves.dir(context)
 
     /**
-     * Local save files we consider candidates for push: every plain
-     * file directly inside the save directory (skipping
-     * subdirectories and dot-prefixed hidden files, but otherwise
-     * not filtering by extension). Silksong scatters its writes
-     * across `user1.dat`, `user1.dat.bak1`, `user1_1.0.30000.dat`,
-     * `shared.dat`, `shared.dat.bak`, `restoreData2.dat`,
-     * `NodeLrestoreData1.dat`, …, and there's no guarantee the
-     * extension set won't grow in a patch. Sticking to an
-     * extension allow-list lost us pushes of `.bak*` files
-     * previously; better to round-trip whatever Silksong's writers
-     * leave in the directory.
-     *
-     * We DO skip dot-files because Android filesystems occasionally
-     * deposit `.thumbs` / `.nomedia` / similar artefacts in
-     * persistent dirs, and there's no reason to round-trip those
-     * through Steam Cloud.
+     * Only the slot files Hollow Knight itself syncs through Steam must be
+     * considered. The runtime directory also contains game settings, mods,
+     * UI caches and .bak rotations; none of those belong in the cloud set.
      */
-    private fun collectLocalSaveFiles(saveDir: File): List<File> {
-        if (!saveDir.isDirectory) return emptyList()
-        val children = saveDir.listFiles() ?: return emptyList()
-        return children
-            .filter { it.isFile && !it.name.startsWith(".") }
-            .sortedBy { it.name }
-    }
+    private fun collectLocalSaveFiles(saveDir: File): List<File> =
+        HkSaves.cloudFiles(saveDir)
 }

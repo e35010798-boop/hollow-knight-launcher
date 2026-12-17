@@ -107,10 +107,9 @@ sealed class CloudAccount {
  * Steam Cloud, through a Steam session signed in for the length of one
  * operation -- the same lifetime CloudSync always gave it.
  *
- * Steam names a save by its desktop path,
- *   %WinAppDataLocalLow%Team Cherry/Hollow Knight Silksong/<accountId>/user1.dat
- * where the device has only `user1.dat`, so the account's folder is worked
- * out here ([prefix]) and the rest of the app sees basenames.
+ * Steam names a Hollow Knight save by its desktop path,
+ *   %WinAppDataLocalLow%Team Cherry/Hollow Knight/user1.dat
+ * where the device has only `user1.dat`; the rest of the app sees basenames.
  */
 class SteamCloudStore(credentials: TokenStore.Credentials) : CloudStore {
 
@@ -137,13 +136,18 @@ class SteamCloudStore(credentials: TokenStore.Credentials) : CloudStore {
         val p = derivePrefix(all, canonicalPrefix())
         prefix = p
         val root = filterRootLevel(all, p)
-        if (root.size != all.size) {
+        val mapped = root.map { CloudFile(it.filename, sanitizeFilename(it.filename), it.size, it.timestampUnix) }
+        val saves = mapped.filter { HkSaves.isCloudFile(it.basename) }
+        LauncherLog.log(
+            "Cloud: Hollow Knight slot files (${saves.size}): " +
+                saves.joinToString(", ") { it.basename }.take(400),
+        )
+        if (saves.size != all.size) {
             LauncherLog.log(
-                "Cloud: ignoring ${all.size - root.size} non-root cloud entr(ies) " +
-                    "(Restore_Points etc. — desktop-only backups)",
+                "Cloud: ignoring ${all.size - saves.size} non-Hollow-Knight or non-slot cloud entr(ies)",
             )
         }
-        return root.map { CloudFile(it.filename, sanitizeFilename(it.filename), it.size, it.timestampUnix) }
+        return saves
     }
 
     override fun pathFor(basename: String): String =
@@ -183,12 +187,12 @@ class SteamCloudStore(credentials: TokenStore.Credentials) : CloudStore {
         return if (lastSlash >= 0) shortest.filename.substring(0, lastSlash + 1) else canonical
     }
 
-    /** `<root><accountId>/` for the signed-in user. */
-    private fun canonicalPrefix(): String {
-        val accountId = session.steamClient.steamID?.accountID ?: 0L
-        if (accountId == 0L) throw RuntimeException("Steam did not report an account id for this sign-in")
-        return "$CLOUD_ROOT$accountId/"
-    }
+    /**
+     * Hollow Knight's desktop save directory is the shared LocalLow folder
+     * with no per-account subdirectory, unlike Silksong's game. Steam Auto-
+     * Cloud mirrors that root directly.
+     */
+    private fun canonicalPrefix(): String = CLOUD_ROOT
 
     /**
      * Keeps only the cloud entries whose path is exactly
@@ -245,6 +249,6 @@ class SteamCloudStore(credentials: TokenStore.Credentials) : CloudStore {
          * SteamOnlineSubsystem.UserId is GetSteamID().GetAccountID(). See
          * [canonicalPrefix].
          */
-        const val CLOUD_ROOT = "%WinAppDataLocalLow%Team Cherry/Hollow Knight Silksong/"
+        const val CLOUD_ROOT = "%WinAppDataLocalLow%Team Cherry/Hollow Knight/"
     }
 }

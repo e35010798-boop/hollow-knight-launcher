@@ -47,6 +47,9 @@ class LauncherActivity : Activity() {
         /** Set by setup only when the app was just opened from its icon. */
         const val EXTRA_AUTO_LAUNCH = "dev.silksong.launcher.extra.AUTO_LAUNCH"
 
+        /** Explicit one-shot launch request (e.g. the compile screen's Play button). */
+        const val EXTRA_LAUNCH_NOW = "dev.silksong.launcher.extra.LAUNCH_NOW"
+
         // The game is the depot-built player in this same package. It is not
         // Unity's own activity: dev.silksong.shell.GameActivity owns the
         // window and points the engine's library lookup at app storage.
@@ -57,8 +60,6 @@ class LauncherActivity : Activity() {
         private const val REQ_EXPORT_SAVES = 3
         private const val REQ_IMPORT_SAVES = 4
 
-        private const val SAVE_TEMP_SUFFIX = ".dat.new"
-        private const val SAVE_PROBE = ".silksong-save-probe"
         private const val MAX_IMPORT_FILES = 2000
         private const val MAX_IMPORT_BYTES = 512L * 1024L * 1024L
     }
@@ -176,6 +177,11 @@ class LauncherActivity : Activity() {
             intent?.action == Intent.ACTION_MAIN
         if (savedInstanceState == null && opened && settings.autoLaunch) {
             LauncherLog.log("Auto-launch: starting the game")
+            btnLaunch.post { onLaunchClicked() }
+        }
+        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_LAUNCH_NOW, false) == true) {
+            intent.removeExtra(EXTRA_LAUNCH_NOW)
+            LauncherLog.log("Launch-now: starting after the build screen")
             btnLaunch.post { onLaunchClicked() }
         }
     }
@@ -408,7 +414,7 @@ class LauncherActivity : Activity() {
      * file is older than the cloud copy.
      */
     private fun maybeAutoPush() {
-        val c = account ?: return
+        val c = account as? CloudAccount.Steam ?: return
         if (!settings.autoPush) return
         LauncherLog.log("Auto-push: starting (returned from game, settings enabled)")
         runCloudJob(spinPush, btnPush, R.string.action_push_saves_busy) { pushFlow(c) }
@@ -473,7 +479,7 @@ class LauncherActivity : Activity() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/zip"
-            putExtra(Intent.EXTRA_TITLE, "SilksongSaves-$stamp.zip")
+            putExtra(Intent.EXTRA_TITLE, "HollowKnightSaves-$stamp.zip")
         }
         startActivityForResult(intent, REQ_EXPORT_SAVES)
     }
@@ -549,13 +555,9 @@ class LauncherActivity : Activity() {
 
     private class NoSaveFilesException : IOException("压缩包里没有存档文件")
 
-    private fun saveFiles(): List<File> = saveFiles(SaveDir.of(this))
+    private fun saveFiles(): List<File> = HkSaves.transferFiles(HkSaves.dir(this))
 
-    private fun saveFiles(dir: File): List<File> =
-        dir.listFiles()
-            ?.filter { it.isFile && it.name != SAVE_PROBE && !it.name.endsWith(SAVE_TEMP_SUFFIX) }
-            ?.sortedBy { it.name }
-            .orEmpty()
+    private fun saveFiles(dir: File): List<File> = HkSaves.transferFiles(dir)
 
     private fun writeSaveZip(out: OutputStream, files: List<File>) {
         ZipOutputStream(out).use { zip ->
@@ -599,21 +601,20 @@ class LauncherActivity : Activity() {
         name.isNotEmpty() &&
             name != "." && name != ".." &&
             !name.contains('/') && !name.contains('\\') &&
-            name != SAVE_PROBE &&
-            !name.endsWith(SAVE_TEMP_SUFFIX)
+            HkSaves.isTransferFile(name)
 
     private fun timestamp(): String =
         SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
 
     private fun backupSaves(dir: File, backupDir: File): File {
         backupDir.mkdirs()
-        val backup = File(backupDir, "silksong-saves-${timestamp()}.zip")
+        val backup = File(backupDir, "hollowknight-saves-${timestamp()}.zip")
         FileOutputStream(backup).use { writeSaveZip(it, saveFiles(dir)) }
         return backup
     }
 
     private fun importSaves(uri: Uri): Int {
-        val dir = SaveDir.of(this)
+        val dir = HkSaves.dir(this)
         dir.mkdirs()
         val tmp = File(cacheDir, "save-import-${System.nanoTime()}")
         if (!tmp.mkdirs()) throw IOException("无法创建临时目录")
@@ -622,21 +623,38 @@ class LauncherActivity : Activity() {
                 ?: throw IOException("无法读取所选文件")
             input.use { extractSaveZip(it, tmp) }
             val imported = tmp.listFiles()?.filter { it.isFile }.orEmpty()
-            if (imported.isEmpty() || imported.none { it.name.endsWith(".dat") }) {
+            if (imported.isEmpty() || imported.none { HkSaves.isTransferFile(it.name) }) {
                 throw NoSaveFilesException()
             }
+
+            // Only replace the slots present in the archive. A single-slot
+            // Hub export (user1.dat) must not delete the other three slots,
+            // and the shared settings file must be replaced only when the
+            // archive actually carries it.
+            val importedSlots = imported.mapNotNull { HkSaves.slotOf(it.name) }.toSet()
+            val replacesShared = imported.any { it.name == HkSaves.SHARED }
             val backup = backupSaves(dir, File(filesDir, "save-backups"))
             try {
-                dir.listFiles()?.filter { it.isFile }?.forEach { it.delete() }
+                for (slot in importedSlots) {
+                    File(dir, "user$slot.dat").delete()
+                    File(dir, "user${slot}_${HkSaves.GAME_VERSION}.dat").delete()
+                }
+                if (replacesShared) File(dir, HkSaves.SHARED).delete()
                 for (file in imported) {
                     file.copyTo(File(dir, file.name), overwrite = true)
                 }
+                // Hollow Knight reads its version-suffixed twin. A single
+                // userN.dat from a Hub export has no twin; create it here so
+                // the imported slot cannot read as old or empty.
+                HkSaves.ensureVersionPairs(dir)
             } catch (t: Throwable) {
-                // Restore what we had, so a failed import cannot cost the
-                // player their saves.
+                // Restore save files only. The Hollow Knight persistent data
+                // directory also holds game settings, mods and caches; a
+                // failed import must never touch those.
                 try {
-                    dir.listFiles()?.filter { it.isFile }?.forEach { it.delete() }
+                    HkSaves.transferFiles(dir).forEach { it.delete() }
                     FileInputStream(backup).use { extractSaveZip(it, dir) }
+                    HkSaves.ensureVersionPairs(dir)
                 } catch (restoreError: Throwable) {
                     LauncherLog.log("Save import: restoring the automatic backup failed", restoreError)
                 }
@@ -827,6 +845,21 @@ class LauncherActivity : Activity() {
 
     private val buildSignature: String get() = BuildInstallation.signature(assets, UnityFetcher.buildKey(this))
 
+    /** Starts the prebuilt game through our direct Android host. */
+    private fun launchHkDirect() {
+        try {
+            settings.exportForGame(this)
+            returningFromGame = true
+            startActivity(
+                Intent().setClassName(packageName, "dev.silksong.shell.GameActivity")
+                    .putExtra("hk_auto_start", true),
+            )
+        } catch (t: Throwable) {
+            returningFromGame = false
+            LauncherLog.log("Failed to launch Hollow Knight: ${t.message}")
+        }
+    }
+
     private fun onLaunchClicked() {
         // Once the OBB exists, start the prebuilt Dual Souls game directly and
         // skip its Hub. Without one, the front-end build screen prepares it
@@ -843,13 +876,23 @@ class LauncherActivity : Activity() {
             startActivity(Intent(this, destination))
             return
         }
-        // GameActivity is our own overlay host: it adds the virtual controller
-        // and gamepad detection, and hk_auto_start makes it skip the Hub.
-        settings.exportForGame(this)
-        startActivity(
-            Intent().setClassName(packageName, "dev.silksong.shell.GameActivity")
-                .putExtra("hk_auto_start", true),
-        )
+        // With auto-pull on, a cloud save from the PC may be newer than the
+        // last local one. Pull it (with the existing conflict prompt) before
+        // the game takes the save directory; a cancelled conflict aborts the
+        // launch. Then start the prebuilt game directly, skipping its Hub.
+        val c = account
+        if (c !is CloudAccount.Steam || !settings.autoPull) {
+            launchHkDirect()
+            return
+        }
+        runCloudJob(spinPull, btnPull, R.string.action_pull_saves_busy) {
+            LauncherLog.log("Pre-launch sync: pulling latest cloud saves…")
+            if (pullFlow(c, source = "pre-launch")) {
+                launchHkDirect()
+            } else {
+                LauncherLog.log("Launch aborted — unresolved save conflict")
+            }
+        }
         return
         // Kept for reference until the launcher-specific backend UI is finished.
         if (!ensureBuildReady()) return

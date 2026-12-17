@@ -29,13 +29,13 @@
     <string name="action_launch">启动游戏</string>
 
     <!-- Launcher home: cards and labels. -->
-    <string name="home_signed_out">未登录 Steam / GOG</string>
+    <string name="home_signed_out">未登录 Steam</string>
     <string name="home_signed_in_as">已登录：%1$s</string>
     <string name="home_card_game_title">开始游戏</string>
     <string name="home_card_game_subtitle">Hollow Knight · Android 原生构建</string>
     <string name="home_card_game_note">由你自己的电脑游戏文件在本机构建为原生 ARM64 版本。</string>
     <string name="home_card_account_title">Steam 与云存档</string>
-    <string name="home_card_account_subtitle">登录 Steam 或 GOG 后，可下载游戏并同步云存档。</string>
+    <string name="home_card_account_subtitle">登录 Steam 后，可下载游戏并同步云存档。</string>
     <string name="home_card_auto_hint">开启自动同步后，启动前会下载云存档，退出游戏后会上传本地存档。</string>
     <string name="home_card_mods_title">模组</string>
     <string name="home_card_mods_subtitle">支持 BepInEx 5 插件；安装、更新或删除模组后需要重新构建。</string>
@@ -51,12 +51,12 @@
     <string name="save_export_success">存档已导出。</string>
     <string name="save_export_failed">导出失败：%1$s</string>
     <string name="save_import_confirm_title">导入存档？</string>
-    <string name="save_import_confirm_message">所选压缩包中的存档会覆盖本机当前存档。\n\n导入前会自动备份本机存档。如果这是来自另一台设备的存档，请确认 Steam 云同步设置，避免自动上传覆盖云端。</string>
+    <string name="save_import_confirm_message">所选压缩包中对应的存档会覆盖本机存档，未包含的槽位会保留。\n\n导入前会自动备份本机存档。如果这是来自另一台设备的存档，请确认 Steam 云同步设置，避免自动上传覆盖云端。</string>
     <string name="save_import_confirm_ok">导入</string>
     <string name="save_import_empty">压缩包里没有找到存档文件。</string>
     <string name="save_import_success">已导入 %1$d 个存档文件，原存档已备份。</string>
     <string name="save_import_failed">导入失败：%1$s</string>
-    <string name="save_cloud_not_ready">请先登录 Steam 或 GOG。</string>
+    <string name="save_cloud_not_ready">请先登录 Steam。</string>
     <string name="save_cloud_busy">云存档同步正在进行，请稍后再试。</string>
 
     <!-- Settings screen. -->
