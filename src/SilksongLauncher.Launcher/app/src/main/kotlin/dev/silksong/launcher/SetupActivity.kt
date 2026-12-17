@@ -1427,7 +1427,7 @@ class SetupActivity : Activity() {
                     // built from the previous ones still counts.
                     withContext(Dispatchers.IO) { BuildReset.clearGameDerived(out) }
                 }
-                if (HK_DOWNLOAD_ONLY) {
+                if (HK_DOWNLOAD_ONLY && download != null) {
                     setBusy(false, "空洞骑士 PC 文件已下载完成（测试版）", 1f, "")
                     LauncherLog.log("hk: download-only stage finished")
                     return@launch
