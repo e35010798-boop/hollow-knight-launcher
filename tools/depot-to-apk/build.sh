@@ -43,6 +43,7 @@ APK_DIR="${APK_DIR:-$REPO_ROOT/build}"
 STEPS="${STEPS:-5,6}"
 
 PKG="${PKG:-dev.hollowknight.launcher}"
+HK_BACKEND_APK="${HK_BACKEND_APK:-}"
 APP_LABEL="${APP_LABEL:-空洞骑士启动器}"
 # The version the engine reports, which every serialized file is normalised to:
 # the game's files may carry another (the game before its 6000.0.61f1 update
@@ -197,7 +198,7 @@ step_5_apk_shell() {
 
     # With the launcher present it owns the app icon and the game is reached
     # through it; without it the game has to be launchable on its own.
-    local game_filter="" launcher_block="" app_attrs=""
+    local game_filter="" launcher_block="" app_attrs="" hk_backend_manifest=""
     if (( DEBUGGABLE )); then
         app_attrs='android:debuggable="true"'
     fi
@@ -277,6 +278,33 @@ XML
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+XML
+)
+    fi
+
+    if [[ -n "${HK_BACKEND_APK:-}" ]]; then
+        hk_backend_manifest=$(cat <<'XML'
+        <!-- Dual Souls prebuilt Hollow Knight backend (test icon until the launcher UI starts it). -->
+        <activity android:name="com.unity3d.player.UnityPlayerActivity"
+            android:label="双魂后端（测试）"
+            android:exported="true" android:launchMode="singleTask"
+            android:hardwareAccelerated="false"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
+            android:resizeableActivity="false"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="hollowknight" android:host="backend" />
+            </intent-filter>
+            <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
+            <meta-data android:name="notch_support" android:value="true" />
+        </activity>
 XML
 )
     fi
@@ -388,9 +416,33 @@ $launcher_block
 $game_filter
             <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
         </activity>
+$hk_backend_manifest
     </application>
 </manifest>
 EOF
+
+    # Unity's Java player looks up a few of its resources by name with
+    # getIdentifier(). Our shell already supplies the game-view string; these
+    # cover the rest of the names the prebuilt Dual Souls player asks for.
+    if [[ -n "${HK_BACKEND_APK:-}" ]]; then
+        cat > "$sh/res/values/hk_backend.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="unitySurfaceView" />
+    <color name="staticSplashScreenBackgroundColor">#000000</color>
+    <string name="FreeformWindowOrientation_landscape">landscape</string>
+    <string name="FreeformWindowOrientation_portrait">portrait</string>
+    <string name="FreeformWindowSize_maximize">maximize</string>
+    <string name="FreeformWindowSize_phone">phone</string>
+    <string name="FreeformWindowSize_tablet">tablet</string>
+    <style name="BaseUnityTheme" parent="@android:style/Theme.Material.NoActionBar" />
+    <style name="UnityThemeSelector" parent="@android:style/Theme.Material.NoActionBar" />
+    <style name="UnityThemeSelector.Translucent" parent="UnityThemeSelector">
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
+</resources>
+XML
+    fi
 
     # game_view_content_description is required: UnityPlayer looks it up during
     # construction and throws Resources\$NotFoundException without it.
@@ -598,6 +650,17 @@ step_6_package() {
         cp -f "$LAUNCHER_DEPS/jni/arm64-v8a"/*.so "$stage/lib/arm64-v8a/" 2>/dev/null || true
     fi
     ( cd "$stage" && unzip -qo "$sh/base.apk" )
+
+    # Prebuilt Hollow Knight backend: the Dual Souls Unity runtime, its
+    # libil2cpp/assets and its Java proxy classes. The launcher UI is still
+    # ours; the game runtime is the prebuilt port.
+    if [[ -n "${HK_BACKEND_APK:-}" && -f "${HK_BACKEND_APK}" ]]; then
+        local hk_dex=2
+        while [[ -f "$stage/classes$hk_dex.dex" ]]; do hk_dex=$((hk_dex + 1)); done
+        ( cd "$stage" && unzip -p "$HK_BACKEND_APK" classes.dex > "classes$hk_dex.dex" )
+        ( cd "$stage" && unzip -qo "$HK_BACKEND_APK" 'lib/arm64-v8a/*' 'assets/bin/Data/*' 'assets/unity_obb_guid' )
+        log "  hollow knight backend: $(du -sh "$stage/lib" "$stage/assets/bin/Data" 2>/dev/null | tr '\n' ' ')"
+    fi
 
     # Everything is stored rather than deflated: Android R+ wants
     # resources.arsc uncompressed and 4-byte aligned, the natives have to stay
