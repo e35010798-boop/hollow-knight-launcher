@@ -43,6 +43,18 @@ Facts from the APK and source:
 - its hub is rendered by Unity; our Android launcher UI cannot replace the hub
   without rebuilding the game runtime.
 
+## Current decision
+
+- The user chose the compromise path (`先按折中版做`): use the prebuilt Dual Souls
+  runtime as the game backend, attach our launcher UI and Steam download, and
+  approximate gamepad/vibration/layout features at the Android layer.
+- The full rebuild path is not feasible on this phone: Unity 6000.0.61f1's Linux
+  editor archive is 4,456,301,920 bytes before extraction, and there is no
+  exported Unity project or editor on the device.
+- Stage-1 app is installed on the phone as `dev.hollowknight.launcher`.
+- Steam login/download still needs the user to enter their account inside the
+  app, and ADB must be enabled to extract the downloaded PC files.
+
 ## Possible paths
 
 1. Full parity: get a Unity 6000.0.61f1 build environment (PC with Unity + the
