@@ -16,7 +16,7 @@
 
 ### 已经实现
 
-- 中文暗色卡片式启动器界面（基于丝之歌启动器的 UI）
+- 中文暗色卡片式启动器界面
 - Steam 登录（二维码/账号密码）与 Hollow Knight Windows depot 367521 下载
   - Steam App ID：367520
   - 游戏版本：1.5.12620
@@ -50,8 +50,6 @@
 4. 编译完成后可点“开始游戏”，或回到主界面点“开始游戏”。
 
 > 双魂项目（igawa6/dualsouls）的**源代码**是 MIT 开源；但 MIT 只覆盖他们自己写的源文件。它的发行 APK 还包含 Team Cherry 的编译游戏代码（`libil2cpp.so`、`global-metadata.dat`），他们自己的 REDISTRIBUTION-AUDIT 把这类发行包标为“Gray — published knowingly”。所以“双魂开源”不等于“发行 APK 里的所有内容都可以随意再分发”。
->
-> 我们的测试 APK 内嵌了双魂运行时的这些编译产物，因此目前仓库设为私有；是否公开请自行确认版权风险。本源码仓库不包含这些游戏编译产物，构建脚本通过 upstream dualsouls release 获取。
 
 ## 从源码构建
 
