@@ -17,7 +17,9 @@ the Dual Souls project documents in its own redistribution audit.
   `tools/fetch-dualsouls.sh` downloads the Dual Souls release from upstream and
   verifies its SHA-256.
 - Decide for yourself whether you may redistribute the compiled test APK;
-  public distribution carries copyright risk. The current repository is private.
+  public distribution carries copyright risk. The test APK is published as a
+  test release of this public repository; this notice is informational and is
+  not a legal opinion.
 
 ## Added by this fork
 

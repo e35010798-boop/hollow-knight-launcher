@@ -32,8 +32,9 @@ The normal path no longer opens the Dual Souls Hub:
   Silksong fork and are not adapted to Hollow Knight.
 - GOG download and PC-save conversion are not implemented.
 - Only 1.5.12620 is supported. A Steam update invalidates the patch/manifest.
-- The release APK contains compiled Hollow Knight game code. Keep the distribution
-  scope private unless you have confirmed the copyright position.
+- The release APK contains compiled Hollow Knight game code. The project is
+  published publicly at the owner's request; review the copyright position before
+  redistributing the APK further.
 
 ## Build environment
 
