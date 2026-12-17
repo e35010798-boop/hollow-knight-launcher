@@ -1,27 +1,35 @@
 # Notices
 
-This project is MIT-licensed (see `LICENSE`). The APK it produces also
-redistributes third-party components, listed below with their licences.
+This repository is a modified fork of the Silksong launcher, distributed under
+the MIT License (see `LICENSE`).
 
-## What the APK does not contain
+## Hollow Knight test APK — important
 
-Stated first because it is the point of the whole design:
+The test APK in this repository's Releases embeds the prebuilt runtime from
+[igawa6/dualsouls](https://github.com/igawa6/dualsouls) 1.0.3. That runtime
+contains **Team Cherry's compiled Hollow Knight game code** (`libil2cpp.so`,
+`global-metadata.dat`) and Unity's runtime binaries. This is the same gray area
+the Dual Souls project documents in its own redistribution audit.
 
-* **No Unity engine code.** The APK links against `com.unity3d.player.*` without
-  containing it — Unity's `classes.jar` is a compile-time `--lib` only, and the
-  classes it references are dexed on the device and injected into the app's
-  class loader at process start. `apkanalyzer dex packages --defined-only`
-  reports **zero** classes defined in the `com.unity3d` package.
-* **No game code, art or audio.** Silksong is © Team Cherry. Nothing of the
-  game travels in the APK; it is downloaded from the user's own Steam depot, on
-  their own device, with their own account.
-* **No Unity binaries.** `libunity.so`, `libmain.so` and `libil2cpp.so` are
-  fetched or built on the device.
-* **No mods, and no BepInEx.** The `BepInEx` and `0Harmony` assemblies a plugin
-  references are this project's own shims (`tools/bepinex-shim`, MIT), not
-  BepInEx's — the real ones assume a runtime loader that does not exist here.
-  Plugins are files the user downloaded and put in the mods folder, and it is
-  the user's own device that compiles them into their own build of the game.
+- Hollow Knight is © Team Cherry. This launcher is not affiliated with or
+  endorsed by Team Cherry.
+- The source tree does **not** contain those game binaries. The build helper
+  `tools/fetch-dualsouls.sh` downloads the Dual Souls release from upstream and
+  verifies its SHA-256.
+- Decide for yourself whether you may redistribute the compiled test APK;
+  public distribution carries copyright risk. The current repository is private.
+
+## Added by this fork
+
+- **Dual Souls manifest data** — generated from `Assets/HKManifest.cs`
+  (igawa6/dualsouls, MIT) into `assets/hk/manifest.json`.
+- **xdelta3 3.3.0** — Apache License 2.0, from the Termux aarch64 package.
+  License text: `third_party/LICENSE.xdelta3`.
+- **liblzma 5.8.5** — 0BSD, from the Termux aarch64 package. License text:
+  `third_party/COPYING.liblzma.0BSD`.
+- The OBB patch (`hk-android-gog.xdelta`) is not stored in this repository. It
+  is fetched at runtime by the app from the Dual Souls release and applied
+  locally to the user's own Steam game files.
 
 ## Redistributed in the APK
 
