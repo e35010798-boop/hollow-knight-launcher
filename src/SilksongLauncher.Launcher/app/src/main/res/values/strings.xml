@@ -97,6 +97,8 @@
     <string name="settings_cancel">取消</string>
 
     <string name="settings_back">返回</string>
+    <string name="settings_open_hk_files">游戏文件（Steam）</string>
+    <string name="settings_open_hk_files_subtitle">下载或重新下载空洞骑士游戏文件；下载完成后会在本机自动编译。</string>
     <string name="settings_open_hk_backend">进入双魂后端</string>
     <string name="settings_open_hk_backend_subtitle">手动进入双魂 Hub，用于导入游戏、存档、皮肤和 Mod。正常启动游戏不会进入这里。</string>
     <string name="hk_compile_title">正在准备空洞骑士</string>

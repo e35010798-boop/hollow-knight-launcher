@@ -832,7 +832,15 @@ class LauncherActivity : Activity() {
         // skip its Hub. Without one, the front-end build screen prepares it
         // from the Steam files instead of opening the Hub.
         if (!HkGameDataBuilder.hasObb(this)) {
-            startActivity(Intent(this, HkCompileActivity::class.java))
+            // Three states behind the one Start button: build-ready data,
+            // source files that only need the OBB, and a first run that still
+            // needs the Steam download page.
+            val destination = if (HkGameDataBuilder.findGameFolder(this) != null) {
+                HkCompileActivity::class.java
+            } else {
+                SetupActivity::class.java
+            }
+            startActivity(Intent(this, destination))
             return
         }
         // GameActivity is our own overlay host: it adds the virtual controller

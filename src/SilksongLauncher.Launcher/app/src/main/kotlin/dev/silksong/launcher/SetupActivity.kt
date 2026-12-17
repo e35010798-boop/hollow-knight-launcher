@@ -494,6 +494,10 @@ class SetupActivity : Activity() {
      */
     private fun refresh() {
         if (busy) return
+        if (HK_DOWNLOAD_ONLY) {
+            refreshHkDownload()
+            return
+        }
         progress.visibility = View.INVISIBLE
         stepLabel.visibility = View.GONE
         val built = isBuilt()
@@ -654,6 +658,52 @@ class SetupActivity : Activity() {
         updateReset(built)
     }
 
+    /**
+     * Minimal Hollow Knight download page. The normal download/compile path is
+     * still Steam -> Windows files -> HkCompileActivity; the Silksong GOG and
+     * Linux/folder sources are intentionally not offered for Hollow Knight.
+     */
+    private fun refreshHkDownload() {
+        progress.visibility = View.INVISIBLE
+        stepLabel.visibility = View.GONE
+        secondaryIsGog = false
+        secondary.visibility = View.GONE
+        tertiary.visibility = View.GONE
+        changeFolder.visibility = View.GONE
+        resetBuild.visibility = View.GONE
+        header.text = "游戏文件（Steam）"
+
+        val haveGame = haveGameFiles()
+        val interrupted = downloadInterrupted()
+        when {
+            interrupted -> {
+                status.text = message ?: "Steam 下载未完成"
+                detail.text = "游戏文件还不完整；再次下载会从上次中断处继续。下载完成后会自动在本机编译。"
+            }
+            readyToPort -> {
+                status.text = message ?: "可以开始下载空洞骑士游戏文件"
+                detail.text = "已登录 Steam。点击“从 Steam 下载”开始下载；完成后会自动在本机编译并校验游戏数据。"
+            }
+            haveGame -> {
+                status.text = message ?: "空洞骑士游戏文件已下载"
+                detail.text = "需要更新或重新下载时，可再次从 Steam 下载。下载完成后会自动在本机重新编译。"
+            }
+            else -> {
+                status.text = message ?: "下载空洞骑士游戏文件"
+                detail.text = "登录 Steam 后下载 Hollow Knight 1.5.12620 的 Windows 文件。下载完成后会自动在本机编译。"
+            }
+        }
+        val signed = signedIn()
+        primary.text = when {
+            interrupted -> if (signed) "继续从 Steam 下载" else "登录 Steam"
+            signed || readyToPort -> "从 Steam 下载"
+            else -> "登录 Steam"
+        }
+        primary.visibility = View.VISIBLE
+        primary.isEnabled = true
+        secondary.isEnabled = true
+    }
+
     /** What "开始移植" leads to, with [first] said before the rest. */
     private fun portingDetail(first: String): String =
         "接下来会在这台设备上把空洞骑士移植到 Android。\n\n" + first +
@@ -691,7 +741,12 @@ class SetupActivity : Activity() {
         // The heading says what the app is doing, not what it is called: this
         // screen is on for half an hour and "Silksong" alone reads as an idle
         // title screen rather than work in progress.
-        header.text = if (running) "正在移植空洞骑士" else "空洞骑士启动器"
+        header.text = when {
+            running && HK_DOWNLOAD_ONLY -> "正在下载空洞骑士"
+            running -> "正在移植空洞骑士"
+            HK_DOWNLOAD_ONLY -> "游戏文件（Steam）"
+            else -> "空洞骑士启动器"
+        }
         if (!running) return
         stepLabel.text = "第 $stepNumber 步 / 共 $stepCount 步"
         status.text = stepTitle.ifEmpty { sub }
@@ -733,6 +788,10 @@ class SetupActivity : Activity() {
     // ── Actions ────────────────────────────────────────────────────────────
 
     private fun onPrimary() {
+        if (HK_DOWNLOAD_ONLY) {
+            startHkSteamDownload()
+            return
+        }
         when {
             // Before the built case, not after it: this is the one state where
             // "there is a build" is true and starting the game with it is
@@ -1210,6 +1269,20 @@ class SetupActivity : Activity() {
     //
     // Signing in does not start the port: it answers the question, and the
     // next screen explains what answering it leads to.
+    private fun startHkSteamDownload() {
+        if (busy) return
+        val creds = TokenStore(this).read()
+        if (creds == null) {
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent(this, LoginActivity::class.java), REQ_LOGIN)
+            return
+        }
+        pendingCreds = creds
+        readyToPort = true
+        message = null
+        startPort()
+    }
+
     private fun onSteamClicked() {
         val creds = TokenStore(this).read()
         if (creds == null) {

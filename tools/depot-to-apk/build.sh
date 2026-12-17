@@ -213,12 +213,7 @@ step_5_apk_shell() {
             android:label="游戏文件（Steam）"
             android:exported="true" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:theme="@style/Theme.SilksongLauncher">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:theme="@style/Theme.SilksongLauncher" />
         <activity android:name="dev.silksong.launcher.LauncherActivity"
             android:exported="true" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"

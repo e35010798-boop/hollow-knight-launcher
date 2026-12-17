@@ -54,6 +54,7 @@ class SettingsActivity : Activity() {
     private lateinit var swDirectPresent: Switch
     private lateinit var btnClearBuild: Button
     private lateinit var btnEditTouchControls: Button
+    private lateinit var btnOpenHkFiles: Button
     private lateinit var btnOpenHkBackend: Button
     private lateinit var btnClearCache: Button
 
@@ -160,6 +161,11 @@ class SettingsActivity : Activity() {
         }
 
         btnBack.setOnClickListener { finish() }
+
+        btnOpenHkFiles = findViewById(R.id.btn_open_hk_files)
+        btnOpenHkFiles.setOnClickListener {
+            startActivity(Intent(this, SetupActivity::class.java))
+        }
 
         btnOpenHkBackend = findViewById(R.id.btn_open_hk_backend)
         btnOpenHkBackend.setOnClickListener {
