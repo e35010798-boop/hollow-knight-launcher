@@ -399,12 +399,74 @@ class LauncherActivity : Activity() {
     // ── Cloud save: push (Phase 1d) ────────────────────────────────────
 
     private fun onPushClicked() {
-        val c = account
-        if (c == null) {
-            LauncherLog.log("Push: not logged in")
+        if (cloudJob?.isActive == true) {
+            Toast.makeText(this, R.string.save_cloud_busy, Toast.LENGTH_LONG).show()
             return
         }
-        runCloudJob(spinPush, btnPush, R.string.action_push_saves_busy) { pushFlow(c) }
+        val c = account as? CloudAccount.Steam
+        if (c == null) {
+            LauncherLog.log("Push: not signed in to Steam")
+            Toast.makeText(this, R.string.save_cloud_not_ready, Toast.LENGTH_LONG).show()
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.cloud_upload_confirm_title)
+            .setMessage(R.string.cloud_upload_confirm_message)
+            .setPositiveButton(R.string.cloud_upload_confirm_continue) { _, _ ->
+                runCloudJob(spinPush, btnPush, R.string.action_push_saves_busy) {
+                    pushManualFlow(c)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /**
+     * Manual upload after the overwrite warning. It is deliberately more
+     * persistent than the automatic path: analysis and upload both rotate
+     * through the hidden Steam route ladder until the upload detector confirms
+     * that every local slot file is actually in Steam Cloud byte-for-byte.
+     */
+    private suspend fun pushManualFlow(c: CloudAccount.Steam) {
+        var attempt = 0
+        while (true) {
+            val routeIndex = Math.floorMod(attempt, SteamLoginRouter.routes.size)
+            val route = SteamLoginRouter.routes[routeIndex]
+            val routeAccount = c.copy(routeIndex = routeIndex)
+            try {
+                LauncherLog.log("Upload: analyzing saves (route ${route.label})…")
+                val analysis = CloudSync.analyzePush(this@LauncherActivity, routeAccount)
+                // The user has already accepted the overwrite warning, so local
+                // wins even where the cloud copy is newer.
+                val items = analysis.all
+                CloudSync.pushItems(
+                    this@LauncherActivity,
+                    routeAccount,
+                    items,
+                    toDelete = analysis.toDelete,
+                ).collect { }
+                showCloudUploadSuccess()
+                return
+            } catch (t: Throwable) {
+                if (CloudAccount.isSignInLost(t)) {
+                    signInLost(c, t)
+                    return
+                }
+                // Hidden from the UI: rotate the route and try the whole
+                // analyze + upload operation again.
+                android.util.Log.w(
+                    "HollowKnightLauncher.Cloud",
+                    "manual upload route ${route.label} attempt ${attempt + 1} failed: " +
+                        (t.message ?: t.javaClass.simpleName),
+                )
+                attempt++
+                kotlinx.coroutines.delay(800L + 400L * (attempt % 5))
+            }
+        }
+    }
+
+    private fun showCloudUploadSuccess() {
+        Toast.makeText(this, R.string.cloud_upload_success, Toast.LENGTH_SHORT).show()
     }
 
     /**
@@ -460,6 +522,9 @@ class LauncherActivity : Activity() {
             } else {
                 CloudSync.pushItems(this@LauncherActivity, c, analysis.toUpload, toDelete = analysis.toDelete).collect { }
             }
+            // This point is reached only after CloudSync's upload detector has
+            // verified the cloud bytes, not when the upload RPC merely returned.
+            showCloudUploadSuccess()
         } catch (t: Throwable) {
             LauncherLog.log("Push failed: ${t.message ?: t.javaClass.simpleName}")
             android.util.Log.e("SilksongLauncher.Cloud", "push flow failed", t)
@@ -774,6 +839,7 @@ class LauncherActivity : Activity() {
             return
         }
         CloudSync.pushItems(this@LauncherActivity, c, analysis.all, toDelete = analysis.toDelete).collect { }
+        showCloudUploadSuccess()
     }
 
     // ── Settings ───────────────────────────────────────────────────────

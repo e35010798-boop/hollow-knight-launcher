@@ -49,9 +49,13 @@ sealed class CloudAccount {
     /** Signs in to the store. Network: not on the main thread. */
     abstract suspend fun open(context: Context): CloudStore
 
-    data class Steam(val credentials: TokenStore.Credentials) : CloudAccount() {
+    data class Steam(
+        val credentials: TokenStore.Credentials,
+        /** Index into SteamLoginRouter.routes; retries advance it. */
+        val routeIndex: Int = 0,
+    ) : CloudAccount() {
         override val label get() = "Steam"
-        override suspend fun open(context: Context): CloudStore = SteamCloudStore(credentials)
+        override suspend fun open(context: Context): CloudStore = SteamCloudStore(credentials, routeIndex)
     }
 
     object Gog : CloudAccount() {
@@ -111,9 +115,13 @@ sealed class CloudAccount {
  *   %WinAppDataLocalLow%Team Cherry/Hollow Knight/user1.dat
  * where the device has only `user1.dat`; the rest of the app sees basenames.
  */
-class SteamCloudStore(credentials: TokenStore.Credentials) : CloudStore {
+class SteamCloudStore(
+    credentials: TokenStore.Credentials,
+    routeIndex: Int = 0,
+) : CloudStore {
 
-    private val session = SteamSession()
+    private val route = SteamLoginRouter.routes[Math.floorMod(routeIndex, SteamLoginRouter.routes.size)]
+    private val session = SteamSession(SteamLoginRouter.configuration(route))
     private val cloud: SteamCloudClient
 
     init {

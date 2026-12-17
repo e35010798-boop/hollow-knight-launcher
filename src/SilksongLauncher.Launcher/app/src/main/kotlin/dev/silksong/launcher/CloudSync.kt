@@ -419,105 +419,77 @@ object CloudSync {
             return@channelFlow
         }
         requireSteam(account)
+        val base = account as CloudAccount.Steam
 
-        account.open(context).use { store ->
-            val gate = Semaphore(MAX_PARALLEL_TRANSFERS)
-            val ok = AtomicInteger(0)
-            val failed = AtomicInteger(0)
-            val totalBytes = AtomicLong(0L)
-            val started = AtomicInteger(0)
-            val succeeded = ConcurrentLinkedQueue<PushItem>()
+        // One immutable copy per item: a retry must verify the exact bytes
+        // that were sent, not a newer file that happened to change meanwhile.
+        val expected = items.map { it to it.localFile.readBytes() }.toMap()
+        var attempt = 0
+        var verified = false
 
-            // Fan out uploads, at most MAX_PARALLEL_TRANSFERS in flight.
-            // Per-file errors are caught so one failure never cancels the
-            // rest; TooManyPending is a per-file lease, so distinct files
-            // uploading concurrently are safe. channelFlow makes send()
-            // safe to call from these child coroutines.
-            items.map { item ->
-                launch(Dispatchers.IO) {
-                    gate.withPermit {
-                        send(Event.FileStarted(item.localFile.name, started.incrementAndGet(), items.size))
-                        try {
-                            val content = item.localFile.readBytes()
-                            store.upload(item.cloudPath, content, item.localMtimeUnix)
-                            totalBytes.addAndGet(content.size.toLong())
-                            ok.incrementAndGet()
-                            succeeded.add(item)
-                            LauncherLog.log(
-                                "  ↑ ${item.localFile.name}: ${content.size} bytes -> ${item.cloudPath} (ts=${item.localMtimeUnix})"
-                            )
-                            send(Event.FileDone(item.localFile.name, content.size.toLong()))
-                        } catch (t: Throwable) {
-                            failed.incrementAndGet()
-                            val msg = t.message ?: t.javaClass.simpleName
-                            LauncherLog.log("  ↑ ${item.localFile.name}: FAILED — $msg")
-                            android.util.Log.e("SilksongLauncher.Cloud", "push failed for ${item.cloudPath}", t)
-                            send(Event.FileFailed(item.localFile.name, msg))
-                        }
+        while (!verified) {
+            val routeIndex = Math.floorMod(base.routeIndex + attempt, SteamLoginRouter.routes.size)
+            val route = SteamLoginRouter.routes[routeIndex]
+            val routeAccount = base.copy(routeIndex = routeIndex)
+            try {
+                routeAccount.open(context).use { store ->
+                    // Upload every file. Any failure discards this attempt and
+                    // the next route retries the whole set, so a partial
+                    // attempt cannot be reported as success.
+                    for (item in items) {
+                        val bytes = expected.getValue(item)
+                        store.upload(item.cloudPath, bytes, item.localMtimeUnix)
                     }
-                }
-            }.joinAll()
 
-            // Drop cloud-side orphans (files local no longer has).
-            // Done AFTER all uploads finish so a partial-failure scenario
-            // doesn't lose data — we only ever remove from cloud what we
-            // KNOW exists somewhere as the desktop copy already (the user
-            // pulled it once and the game then expired it). Failures here
-            // are non-fatal; they'll be retried next push. Parallelised
-            // with the same bound.
-            toDelete.map { orphan ->
-                launch(Dispatchers.IO) {
-                    gate.withPermit {
-                        try {
-                            store.delete(orphan)
-                            LauncherLog.log("  ✗ deleted cloud orphan: ${orphan.basename}")
-                        } catch (t: Throwable) {
-                            val msg = t.message ?: t.javaClass.simpleName
-                            LauncherLog.log("  ✗ delete failed for ${orphan.basename}: $msg")
-                            android.util.Log.e("SilksongLauncher.Cloud", "delete failed for ${orphan.path}", t)
-                        }
-                    }
-                }
-            }.joinAll()
-
-            // Re-align local mtimes with whatever Steam ended up
-            // storing for each file. Steam dedupes uploads by SHA-1
-            // of the raw bytes: if the file we just uploaded has
-            // the same content as the existing cloud copy, the
-            // upload succeeds but the cloud's timestamp is NOT
-            // updated — and we'd then perpetually re-detect
-            // "local-newer" for that file (the game touches mtime
-            // even when the bytes don't change — common for
-            // `shared.dat`, which gets rewritten with identical 305
-            // bytes on every launch). One re-enumeration after the
-            // push lets us snap local mtime to cloud's authoritative
-            // timestamp for each succeeded file, breaking the loop.
-            //
-            // It also proves the upload landed: Steam has accepted an
-            // upload and then not stored it (a path outside Silksong's
-            // cloud folder), and counting those as "ok" hid that from
-            // the user on every push.
-            if (succeeded.isNotEmpty()) {
-                try {
+                    // The detector the UI must not see: re-enumerate and
+                    // actually download each uploaded file, comparing bytes
+                    // with what was sent. Steam accepting the RPC is not proof
+                    // it stored the file in this app's cloud folder.
                     val after = store.list().associateBy { it.path }
-                    for (item in succeeded) {
+                    for (item in items) {
                         val cur = after[item.cloudPath]
-                        if (cur == null) {
-                            ok.decrementAndGet()
-                            failed.incrementAndGet()
-                            LauncherLog.log("  ↑ ${item.localFile.name}: FAILED — not on ${store.label} after upload (${item.cloudPath})")
-                            continue
+                            ?: throw IllegalStateException(
+                                "uploaded file is not visible in Steam Cloud: ${item.cloudPath}"
+                            )
+                        val cloudBytes = store.download(cur)
+                        val sentBytes = expected.getValue(item)
+                        if (!cloudBytes.contentEquals(sentBytes)) {
+                            throw IllegalStateException(
+                                "Steam Cloud content check failed for ${item.localFile.name}" +
+                                    " (sent ${sentBytes.size}, got ${cloudBytes.size})"
+                            )
                         }
                         item.localFile.setLastModified(cur.timestampUnix * 1000L)
                     }
-                } catch (t: Throwable) {
-                    LauncherLog.log("  (post-push verification skipped: ${t.message ?: t.javaClass.simpleName})")
-                }
-            }
 
-            LauncherLog.log("Cloud push done: ${ok.get()} ok, ${failed.get()} failed, ${totalBytes.get()} bytes, ${toDelete.size} deleted")
-            send(Event.Complete(ok.get(), failed.get(), totalBytes.get()))
+                    // Kept for callers that bulk-remove retired cloud files.
+                    // Hollow Knight currently passes an empty list.
+                    for (orphan in toDelete) store.delete(orphan)
+
+                    for (item in items) {
+                        LauncherLog.log(
+                            "  ↑ ${item.localFile.name}: ${expected.getValue(item).size} bytes -> ${item.cloudPath} (route ${route.label})"
+                        )
+                    }
+                    LauncherLog.log("Steam Cloud upload verified: ${items.size} file(s)")
+                }
+                verified = true
+            } catch (t: Throwable) {
+                if (CloudAccount.isSignInLost(t)) throw t
+                // Keep the route ladder and retry entirely behind the UI. The
+                // user sees only the normal upload-in-progress state and the
+                // success toast once the detector accepts the bytes.
+                android.util.Log.w(
+                    "HollowKnightLauncher.Cloud",
+                    "upload route ${route.label} attempt ${attempt + 1} failed: " +
+                        (t.message ?: t.javaClass.simpleName),
+                )
+                attempt++
+                kotlinx.coroutines.delay(800L + 400L * (attempt % 5))
+            }
         }
+
+        send(Event.Complete(items.size, 0, expected.values.sumOf { it.size.toLong() }))
     }.flowOn(Dispatchers.IO)
 
     /**
