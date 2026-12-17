@@ -97,6 +97,8 @@
     <string name="settings_cancel">取消</string>
 
     <string name="settings_back">返回</string>
+    <string name="settings_open_hk_backend">进入双魂后端</string>
+    <string name="settings_open_hk_backend_subtitle">手动进入双魂 Hub，用于导入游戏、存档、皮肤和 Mod。正常启动游戏不会进入这里。</string>
     <string name="settings_dual_screen">双屏模式</string>
     <string name="settings_dual_screen_subtitle">在第二块屏幕上显示背包、地图、任务、日志和纹章，并支持触控。适用于 Ayn Thor 等双屏设备。</string>
     <string name="settings_touch_controls">屏幕虚拟手柄</string>

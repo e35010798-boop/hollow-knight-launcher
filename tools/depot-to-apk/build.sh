@@ -210,6 +210,7 @@ step_5_apk_shell() {
         <meta-data android:name="android.game_mode_config"
                    android:resource="@xml/game_mode_config" />
         <activity android:name="dev.silksong.launcher.SetupActivity"
+            android:label="游戏文件（Steam）"
             android:exported="true" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:theme="@style/Theme.SilksongLauncher">
@@ -219,9 +220,14 @@ step_5_apk_shell() {
             </intent-filter>
         </activity>
         <activity android:name="dev.silksong.launcher.LauncherActivity"
-            android:exported="false" android:process=":launcher"
+            android:exported="true" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:theme="@style/Theme.SilksongLauncher" />
+            android:theme="@style/Theme.SilksongLauncher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity android:name="dev.silksong.launcher.LoginActivity"
             android:exported="false" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
@@ -292,10 +298,6 @@ XML
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
             android:resizeableActivity="false"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

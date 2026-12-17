@@ -828,6 +828,16 @@ class LauncherActivity : Activity() {
     private val buildSignature: String get() = BuildInstallation.signature(assets, UnityFetcher.buildKey(this))
 
     private fun onLaunchClicked() {
+        // Hollow Knight uses the prebuilt Dual Souls runtime. GameActivity is
+        // our own overlay host: it adds the virtual controller and gamepad
+        // detection, and hk_auto_start makes it skip the Dual Souls Hub.
+        settings.exportForGame(this)
+        startActivity(
+            Intent().setClassName(packageName, "dev.silksong.shell.GameActivity")
+                .putExtra("hk_auto_start", true),
+        )
+        return
+        // Kept for reference until the launcher-specific backend UI is finished.
         if (!ensureBuildReady()) return
         // Before anything else, because it is the one thing here that changes
         // what the player is about to run rather than what it will read.

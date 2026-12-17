@@ -3,17 +3,21 @@ package dev.silksong.shell;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.hardware.input.InputManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.Gravity;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import com.unity3d.player.IUnityPlayerLifecycleEvents;
 import com.unity3d.player.UnityPlayerForActivityOrService;
@@ -53,6 +57,7 @@ public class PlayerActivity extends Activity
     private TouchControlsView controls;
     private InputManager inputManager;
     private boolean gamepadWatcherRegistered;
+    private TextView autoStartSplash;
 
     @Override protected void onCreate(Bundle savedInstanceState)
     {
@@ -86,7 +91,70 @@ public class PlayerActivity extends Activity
 
         setContentView(root);
         game.requestFocus();
+        maybeAutoStartHollowKnight();
         if (controls != null) root.post(this::loadControls);
+    }
+
+    /**
+     * Hollow Knight's prebuilt Dual Souls runtime opens on its own Hub scene.
+     * The launcher's Start button sets hk_auto_start, so call HKBoot.StartGame
+     * as soon as the boot scene exists. The Hub destroys itself when the game
+     * scene loads, so repeating the message while the engine starts is safe.
+     */
+    private void maybeAutoStartHollowKnight()
+    {
+        Intent intent = getIntent();
+        if (intent == null || !intent.getBooleanExtra("hk_auto_start", false)) return;
+        if (!hasHollowKnightObb()) return;
+
+        autoStartSplash = new TextView(this);
+        autoStartSplash.setBackgroundColor(Color.BLACK);
+        autoStartSplash.setTextColor(Color.WHITE);
+        autoStartSplash.setTextSize(24f);
+        autoStartSplash.setGravity(Gravity.CENTER);
+        autoStartSplash.setText("正在启动空洞骑士…");
+        root.addView(autoStartSplash, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        Handler handler = new Handler(Looper.getMainLooper());
+        long[] delays = { 1500L, 2000L, 2500L, 3000L, 4000L, 5000L, 6500L };
+        for (long delay : delays)
+        {
+            handler.postDelayed(this::sendStartGameMessage, delay);
+        }
+        handler.postDelayed(() -> {
+            if (autoStartSplash != null) autoStartSplash.setVisibility(View.GONE);
+        }, 7000L);
+    }
+
+    private boolean hasHollowKnightObb()
+    {
+        java.io.File dir = getObbDir();
+        if (dir == null || !dir.isDirectory()) return false;
+        java.io.File[] files = dir.listFiles();
+        if (files == null) return false;
+        for (java.io.File f : files)
+        {
+            if (f.isFile() && f.getName().startsWith("main.") && f.getName().endsWith(".obb")
+                && f.length() > 900_000_000L)
+                return true;
+        }
+        return false;
+    }
+
+    private void sendStartGameMessage()
+    {
+        try
+        {
+            Class<?> unity = Class.forName("com.unity3d.player.UnityPlayer");
+            java.lang.reflect.Method send = unity.getMethod(
+                "UnitySendMessage", String.class, String.class, String.class);
+            send.invoke(null, "HKBoot", "StartGame", "");
+        }
+        catch (Throwable t)
+        {
+            android.util.Log.w("SilksongShell", "HK start message failed", t);
+        }
     }
 
     /** Re-reads the built-in layout after the window has a real size. */

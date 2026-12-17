@@ -26,6 +26,31 @@
         android:textStyle="bold"
         android:layout_marginBottom="20dp" />
 
+    <Button
+        android:id="@+id/btn_open_hk_backend"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_open_hk_backend"
+        android:textSize="15sp"
+        android:textColor="@color/text_on_control"
+        android:backgroundTint="@color/surface_control"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:minHeight="0dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginBottom="2dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_open_hk_backend_subtitle"
+        android:textColor="@color/text_dim"
+        android:textSize="12sp"
+        android:layout_marginBottom="20dp"
+        android:layout_marginStart="4dp" />
+
     <Switch
         android:id="@+id/sw_auto_launch"
         android:layout_width="match_parent"

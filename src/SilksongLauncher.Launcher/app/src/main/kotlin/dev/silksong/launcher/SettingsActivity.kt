@@ -54,6 +54,7 @@ class SettingsActivity : Activity() {
     private lateinit var swDirectPresent: Switch
     private lateinit var btnClearBuild: Button
     private lateinit var btnEditTouchControls: Button
+    private lateinit var btnOpenHkBackend: Button
     private lateinit var btnClearCache: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -159,6 +160,11 @@ class SettingsActivity : Activity() {
         }
 
         btnBack.setOnClickListener { finish() }
+
+        btnOpenHkBackend = findViewById(R.id.btn_open_hk_backend)
+        btnOpenHkBackend.setOnClickListener {
+            startActivity(Intent().setClassName(packageName, "com.unity3d.player.UnityPlayerActivity"))
+        }
 
         btnEditTouchControls = findViewById(R.id.btn_edit_touch_controls)
         btnEditTouchControls.setOnClickListener {
